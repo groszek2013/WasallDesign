@@ -15,3 +15,6 @@ Wszystkie dane zapisują się na telefonie (w pamięci przeglądarki). Przed zmi
 ## Pliki
 - `index.html` – cała aplikacja
 - `manifest.webmanifest`, `sw.js`, ikony – instalacja i praca offline
+
+## Chmura (Firebase)
+Po wklejeniu konfiguracji do `firebase-config.js` aplikacja prosi o jednorazowe logowanie przez Google i synchronizuje dane między urządzeniami. Reguły bezpieczeństwa bazy są w `firestore.rules` – każdy widzi tylko swoje dane.

@@ -191,6 +191,7 @@ button{cursor:pointer;border:0;background:none}
 </section>
 <section class="sec" id="v-set" hidden>
  <h2 style="margin:0 0 12px;font-size:22px;font-weight:900">Ustawienia</h2>
+ <div class="box" id="acc" hidden><h3>Konto i chmura</h3><p id="accm"></p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b1" data-a="login" id="accin">Zaloguj przez Google</button><button class="b3" data-a="logout" id="accout">Wyloguj</button></div></div>
  <div class="box"><h3>Nazwa w nagłówku</h3><p>Zmiany zapisują się od razu.</p>
   <label class="lbl" for="cn">Nazwa</label><div class="ed"><input type="text" id="cn" data-c="name"></div>
   <label class="lbl" for="cs">Podpis</label><div class="ed"><input type="text" id="cs" data-c="sub"></div></div>
@@ -234,6 +235,25 @@ button{cursor:pointer;border:0;background:none}
  <button data-a="tab" data-v="cen"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Cennik</button>
  <button data-a="tab" data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Ustawienia</button>
 </nav>
+<style>
+.lg2{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 80% at 50% 0,#5a0b14 0,#1a0709 50%,var(--bg) 100%);display:flex;align-items:center;justify-content:center;padding:24px}
+.lg2 div{max-width:360px;text-align:center}
+.lg2 svg{width:88px;height:72px}
+.lg2 h2{font-size:30px;font-weight:900;line-height:1.05;margin:14px 0 8px}
+.lg2 p{color:var(--mu);margin:0 0 22px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border-radius:12px;background:#fff;color:#1a1a1a;font-weight:800;font-size:16px}
+.gbtn b{font-size:20px;color:#4285f4}
+.skip{margin-top:14px;color:var(--mu);font-size:14px;text-decoration:underline;min-height:44px}
+#lerr{color:var(--red2);font-size:14px;margin-top:10px}
+</style>
+<div class="lg2" id="login" hidden><div>
+ <svg viewBox="0 0 44 36" aria-hidden="true"><path d="M1 2h9l6 20 6-20h0l6 20 6-20h9L32 34h-8l-2-7-2 7h-8z" fill="#e3172b"/></svg>
+ <h2 id="lt">Wasall Design</h2>
+ <p>Zaloguj się raz – zlecenia, magazyn i cennik będą zapisywać się w chmurze i pojawią się na każdym Twoim urządzeniu.</p>
+ <button class="gbtn" data-a="login"><b>G</b>Zaloguj przez Google</button>
+ <div id="lerr"></div>
+ <button class="skip" data-a="lskip">Na razie bez logowania</button>
+</div></div>
 <div class="ov" id="ov" hidden><form class="md" id="md" novalidate></form></div>
 <div class="toast" id="toast" hidden><span id="tm"></span><button data-a="undo">Cofnij</button></div>
 
@@ -254,6 +274,7 @@ button{cursor:pointer;border:0;background:none}
 {"id":"m6","n":"Pasta termoprzewodząca","q":6,"u":"szt","min":2}
 ]}</script>
 
+<script src="firebase-config.js"></script>
 <script>
 {
 const SRC=document.documentElement.outerHTML;
@@ -283,9 +304,10 @@ try{Object.assign(UI,JSON.parse(localStorage.getItem(KEY+'ui')||'{}'))}catch(e){
 const keepUI=()=>{try{localStorage.setItem(KEY+'ui',JSON.stringify(UI))}catch(e){}};
 
 /* ---------- zapis ---------- */
+let DOC=null,pendR=null,me=null,cloudT=null;
 let ART=null,ready=false,pend=false,pubT=null,local=false;
 const setSv=(t,busy)=>{$('#sv span').textContent=t;$('#sv').classList.toggle('busy',!!busy)};
-function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pend=true;setSv('Zapisuję…',1);clearTimeout(pubT);pubT=setTimeout(publish,3500)}
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pend=true;setSv('Zapisuję…',1);if(DOC)pushCloud();clearTimeout(pubT);pubT=setTimeout(publish,3500)}
 function build(){
  const a=SRC.indexOf('<!-'+'-H0-->'),b=SRC.indexOf('<!-'+'-H1-->')+9,c=SRC.indexOf('<!-'+'-B0-->'),d=SRC.lastIndexOf('<!-'+'-B1-->')+9;
  const js=JSON.stringify(S).replace(/</g,'\\u003c');
@@ -295,7 +317,7 @@ function build(){
 async function publish(){
  if(!pend||!ready)return;
  if(!$('#ov').hidden){clearTimeout(pubT);pubT=setTimeout(publish,2000);return}
- if(!ART||local){pend=false;setSv('Zapisano na tym telefonie');return}
+ if(!ART||local){pend=false;if(!DOC)setSv('Zapisano na tym telefonie');return}
  pend=false;
  try{await ART.publish(build());setSv('Zapisano')}
  catch(e){const m=String((e&&(e.code||e.message))||e);
@@ -305,7 +327,7 @@ async function publish(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pend&&$('#ov').hidden){clearTimeout(pubT);publish()}});
 (async()=>{try{ART=window.claude&&claude.use?await claude.use('artifact'):null}catch(e){ART=null}
- ready=true;if(pend)publish();else setSv(ART?'Zapisano':'Zapis na tym telefonie')})();
+ ready=true;if(pend)publish();else if(!DOC)setSv(ART?'Zapisano':'Zapis na tym telefonie')})();
 
 /* ---------- widoki ---------- */
 function stats(){
@@ -362,6 +384,7 @@ function renderCen(){
  const a=document.activeElement;if(!(a&&(a.id==='r2'||a.id==='r3'))){$('#r2').value=C().r2;$('#r3').value=C().r3}
 }
 function renderSet(){
+ if(window.FIREBASE_CONFIG){$('#acc').hidden=false;$('#accm').textContent=me?('Zalogowano jako '+(me.email||me.displayName||'użytkownik')+'. Dane zapisują się w chmurze.'):'Nie zalogowano – dane są tylko na tym urządzeniu.';$('#accin').hidden=!!me;$('#accout').hidden=!me}
  $('#an').textContent=C().name||'Moja pracownia';$('#as').textContent=C().sub||'';document.title=(C().name||'Zlecenia')+' – zlecenia';
  const a=document.activeElement;if(a&&a.closest&&a.closest('#v-set')&&a.tagName==='INPUT')return;
  $('#cn').value=C().name||'';$('#cs').value=C().sub||'';
@@ -389,7 +412,7 @@ function modal(title,body,sub,del){
  onSub=sub;onDel=del||null;$('#ov').hidden=false;
  const first=f.querySelector('input,select,textarea');if(first)setTimeout(()=>first.focus(),60);
 }
-const close=()=>{$('#ov').hidden=true;onSub=onDel=null};
+const close=()=>{$('#ov').hidden=true;onSub=onDel=null;if(pendR){const x=pendR;pendR=null;applyRemote(x)}};
 $('#md').addEventListener('submit',e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));if(onSub&&onSub(fd)!==false)close()});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
@@ -511,6 +534,62 @@ function install(){
  const f=$('#md');f.querySelector('[data-a=mclose]').remove();f.querySelector('.b1').textContent='Rozumiem';
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-a=inst]'))install()});
+
+/* ---------- chmura (Firebase) ---------- */
+const CFG=window.FIREBASE_CONFIG;let unsub=null;
+const loadJs=src=>new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+function applyRemote(x){
+ if(!$('#ov').hidden){pendR=x;return}
+ S=x;if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));if(!S.s)S.s=[];if(!S.o)S.o=[];if(!S.m)S.m=[];
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll();setSv('Zsynchronizowano');
+}
+function pushCloud(){
+ clearTimeout(cloudT);
+ cloudT=setTimeout(()=>{if(!DOC)return;
+  if(!navigator.onLine)setSv('Offline – wyślę, gdy wróci internet',1);
+  DOC.set({data:JSON.stringify(S),ts:S.ts||Date.now(),at:firebase.firestore.FieldValue.serverTimestamp()})
+   .then(()=>setSv('Zapisano w chmurze')).catch(()=>setSv('Błąd zapisu w chmurze',1))},600);
+}
+function attach(u){
+ if(unsub)unsub();
+ DOC=firebase.firestore().collection('users').doc(u.uid);setSv('Łączę z chmurą…',1);
+ unsub=DOC.onSnapshot(snap=>{
+  if(snap.metadata.hasPendingWrites)return;
+  const d=snap.data();
+  if(!d||!d.data){pushCloud();return}
+  if(d.ts>(S.ts||0)){try{applyRemote(JSON.parse(d.data))}catch(e){}}
+  else if(d.ts<(S.ts||0))pushCloud();
+  else setSv('Zapisano w chmurze');
+ },()=>setSv('Błąd chmury – zapis na telefonie',1));
+}
+async function cloudInit(){
+ if(!CFG||!topWin)return;
+ if(!localStorage.getItem(KEY+'skip'))$('#login').hidden=false;
+ const V='https://www.gstatic.com/firebasejs/10.12.2/';
+ try{await loadJs(V+'firebase-app-compat.js');await Promise.all([loadJs(V+'firebase-auth-compat.js'),loadJs(V+'firebase-firestore-compat.js')])}
+ catch(e){$('#login').hidden=true;setSv('Brak internetu – zapis na telefonie',1);return}
+ firebase.initializeApp(CFG);
+ try{await firebase.firestore().enablePersistence({synchronizeTabs:true})}catch(e){}
+ firebase.auth().getRedirectResult().catch(e=>{$('#lerr').textContent='Nie udało się zalogować ('+(e.code||'błąd')+')'});
+ firebase.auth().onAuthStateChanged(u=>{me=u;
+  if(u){$('#login').hidden=true;try{localStorage.removeItem(KEY+'skip')}catch(e){}attach(u)}
+  else{if(unsub)unsub();unsub=null;DOC=null;if(!localStorage.getItem(KEY+'skip'))$('#login').hidden=false}
+  renderSet()});
+}
+async function login(){
+ if(!window.firebase||!firebase.apps.length){$('#lerr').textContent='Brak połączenia z internetem.';return}
+ const p=new firebase.auth.GoogleAuthProvider();$('#lerr').textContent='';
+ try{await firebase.auth().signInWithPopup(p)}
+ catch(e){const c=e.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;
+  if(/popup-blocked|operation-not-supported/.test(c)){firebase.auth().signInWithRedirect(p);return}
+  $('#lerr').textContent='Nie udało się zalogować ('+c+')';toast('Nie udało się zalogować',null)}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='login'){$('#login').hidden=false;login()}
+ else if(a==='lskip'){$('#login').hidden=true;try{localStorage.setItem(KEY+'skip','1')}catch(err){}}
+ else if(a==='logout'&&window.firebase){firebase.auth().signOut();try{localStorage.setItem(KEY+'skip','1')}catch(err){}$('#login').hidden=true;setSv('Wylogowano – zapis na telefonie')}
+});
+cloudInit();
 renderAll();
 }
 </script>
