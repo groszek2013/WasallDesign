@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="pl"><head><!--H0-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wasall – zlecenia</title>
+<meta name="theme-color" content="#0c0607">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wasall">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warsztatowy, konkretny, szybki w obsłudze jedną ręką
+   IDEA: tablica zleceń w pracowni – karteczki z terminem i półka z materiałami
+   PICTURE: lista zleceń i kalendarz to sam obraz; na górze liczniki stanu
+   COLOUR and TYPE: marka Wasall – czerń, głęboka czerwień, jasny tekst; Archivo 900/600/400
+   LAYOUT: jedna kolumna na telefon, dolne zakładki, okna dialogowe od dołu */
+:root{color-scheme:dark;--bg:#0c0607;--pa:#170b0d;--pa2:#211013;--ln:#3a1a1f;--ink:#f7eeee;--mu:#b9a1a4;--red:#e3172b;--red2:#ff4558;--ok:#4fd18b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--red2);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><!--H1-->
+</head><body><!--B0-->
+<style>
+.top{background:radial-gradient(120% 140% at 85% -20%,#5a0b14 0,#1a0709 55%,var(--bg) 100%);border-bottom:1px solid var(--ln)}
+.hd{display:flex;align-items:center;gap:12px;padding:18px 0 10px}
+.hd svg{width:44px;height:36px;flex:none}
+.hd h1{margin:0;font-size:22px;font-weight:900;line-height:1.05;letter-spacing:.01em}
+.hd small{display:block;color:var(--mu);font-size:13px;font-weight:600}
+.sv{margin-left:auto;font-size:13px;color:var(--mu);white-space:nowrap}
+.sv i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.sv.busy i{background:#f5c518}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:6px 0 18px}
+.st{background:rgba(0,0,0,.35);border:1px solid var(--ln);border-radius:14px;padding:10px;text-align:left}
+.st b{display:block;font-size:clamp(24px,7vw,36px);font-weight:900;line-height:1}
+.st span{font-size:13px;color:var(--mu)}
+.st.hot b{color:var(--red2)}
+.inst{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0 0 16px;border-radius:12px;background:var(--red);color:#fff;font-weight:800;font-size:15px}
+.inst svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2}
+.steps{margin:0 0 14px;padding-left:20px}.steps li{margin-bottom:8px}
+</style>
+<header class="top"><div class="wrap">
+ <div class="hd">
+  <svg viewBox="0 0 44 36" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a6a"/><stop offset="1" stop-color="#b00f20"/></linearGradient></defs><path d="M1 2h9l6 20 6-20h0l6 20 6-20h9L32 34h-8l-2-7-2 7h-8z" fill="url(#g)"/><path d="M1 2h9l1 3H2z" fill="#fff" opacity=".5"/></svg>
+  <div><h1 id="an">Wasall Design</h1><small id="as">Zlecenia i magazyn</small></div>
+  <div class="sv" id="sv"><i></i><span>Gotowe</span></div>
+ </div>
+ <div class="stats" id="stats"></div>
+ <button class="inst" id="inst" data-a="inst" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Zainstaluj na telefonie</button>
+</div></header>
+
+<style>
+.sec{padding:16px 0}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:flex;background:var(--pa);border:1px solid var(--ln);border-radius:12px;padding:3px}
+.seg button{padding:8px 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mu);min-height:38px}
+.seg button.on{background:var(--red);color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;width:100%}
+.chip{flex:none;border:1px solid var(--ln);border-radius:99px;padding:6px 12px;font-size:14px;color:var(--mu);min-height:36px}
+.chip.on{border-color:var(--k,var(--red));color:var(--ink);background:color-mix(in srgb,var(--k,var(--red)) 18%,transparent)}
+.chip i,.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--k);margin-right:6px}
+.grp{margin:18px 0 8px;font-size:14px;font-weight:800;color:var(--mu)}
+.grp.late{color:var(--red2)}
+.card{background:var(--pa);border:1px solid var(--ln);border-left:4px solid var(--k);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.card.done{opacity:.6;border-left-color:var(--ok)}
+.ct{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
+.tag{color:var(--k);font-weight:800}.card.done .tag{color:var(--ok)}
+.dz,.re{border:1px solid var(--ln);border-radius:99px;padding:1px 8px;color:var(--mu)}
+.re{border-color:#f5c518;color:#f5c518}
+.dt{margin-left:auto;color:var(--mu);white-space:nowrap}.dt.late{color:var(--red2);font-weight:800}
+.card h3{margin:6px 0 2px;font-size:18px;line-height:1.25}
+.cl{margin:0;color:var(--mu);font-size:14px}
+.nt{margin:6px 0 0;font-size:14px;white-space:pre-wrap;color:#dccbcd}
+.ca{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.pr{font-weight:800;white-space:nowrap;margin-right:auto}
+.ok{color:var(--ok);font-weight:800;font-size:14px}
+.b1,.b2,.b3,.add{min-height:44px;padding:0 14px;border-radius:11px;font-weight:700;font-size:14px}
+.b1{background:var(--red);color:#fff}.b2{background:#3a2a07;color:#ffd75a}.b3{border:1px solid var(--ln);color:var(--mu)}
+.add{background:var(--red);color:#fff;font-size:15px}
+.empty{text-align:center;color:var(--mu);padding:30px 10px;border:1px dashed var(--ln);border-radius:14px}
+.note{font-size:13px;color:var(--mu);margin:4px 0 0}
+.note button{color:var(--red2);text-decoration:underline;font-size:13px;padding:6px 2px}
+</style>
+<main class="wrap">
+<section class="sec" id="v-zl">
+ <div class="bar"><div class="seg" id="fseg"></div><button class="add" data-a="add" style="margin-left:auto">+ Zlecenie</button></div>
+ <div class="chips" id="kch"></div>
+ <p class="note" id="sample1" hidden>Przykładowe dane do podglądu. <button data-a="clear">Usuń przykłady i zacznij od zera</button></p>
+ <div id="list"></div>
+</section>
+
+<style>
+.mh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.mh h2{margin:0;font-size:22px;font-weight:900;flex:1;text-transform:capitalize}
+.nav{width:44px;height:44px;border-radius:11px;border:1px solid var(--ln);font-size:20px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{text-align:center;font-size:12px;color:var(--mu);padding:4px 0;font-weight:600}
+.day{aspect-ratio:1/1.05;border-radius:10px;background:var(--pa);border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px;font-weight:700;font-size:15px}
+.day.td{border-color:var(--red)}.day.sel{background:var(--red);color:#fff}
+.day .ds{display:flex;gap:3px;margin-top:auto;margin-bottom:7px;flex-wrap:wrap;justify-content:center}
+.day .ds i{width:7px;height:7px;border-radius:50%}
+.day.sel .ds i{outline:1px solid #fff}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mu);margin:10px 0 4px}
+.lg span{--k:#fff}
+.dh{display:flex;align-items:center;gap:10px;margin:18px 0 10px}
+.dh h3{margin:0;font-size:17px;flex:1}
+</style>
+<section class="sec" id="v-kal" hidden>
+ <div class="mh"><button class="nav" data-a="mprev" aria-label="Poprzedni miesiąc">‹</button><h2 id="mt"></h2><button class="nav" data-a="mnext" aria-label="Następny miesiąc">›</button></div>
+ <div class="cal" id="cal"></div>
+ <div class="lg" id="lg"></div>
+ <div class="dh"><h3 id="dt"></h3><button class="add" data-a="addday">+ Na ten dzień</button></div>
+ <div id="dlist"></div>
+</section>
+
+<style>
+.alert{background:linear-gradient(135deg,#4a0a12,#2a070b);border:1px solid var(--red);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.alert b{display:block;font-size:16px;margin-bottom:4px}
+.alert ul{margin:0;padding-left:18px;font-size:14px}
+.mat{background:var(--pa);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.mat.low{border-color:var(--red)}
+.mr{display:flex;align-items:baseline;gap:10px}
+.mr h3{margin:0;font-size:17px;flex:1;line-height:1.25}
+.q{font-size:28px;font-weight:900;white-space:nowrap;line-height:1}.q small{font-size:14px;font-weight:600;color:var(--mu);margin-left:4px}
+.mat.low .q{color:var(--red2)}
+.meter{height:8px;border-radius:9px;background:var(--pa2);margin:10px 0 4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok);border-radius:9px}
+.mat.low .meter i{background:var(--red)}
+.mm{font-size:13px;color:var(--mu)}
+.mb{display:grid;grid-template-columns:44px 44px minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;margin-top:10px}
+.mb button{min-height:44px;border-radius:11px;border:1px solid var(--ln);font-weight:700;font-size:14px}
+.mb .use{background:var(--red);border-color:var(--red);color:#fff}
+.bk{margin-top:26px;border-top:1px solid var(--ln);padding-top:14px;color:var(--mu);font-size:14px}
+.bk summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.bk textarea{width:100%;min-height:90px;background:var(--pa);border:1px solid var(--ln);border-radius:10px;padding:10px;font-size:13px}
+.bk .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+</style>
+<section class="sec" id="v-mag" hidden>
+ <div class="bar"><h2 style="margin:0;font-size:22px;font-weight:900;flex:1">Magazyn</h2><button class="add" data-a="madd">+ Materiał</button></div>
+ <div id="alert"></div>
+ <div id="mlist"></div>
+ <details class="bk"><summary>Kopia zapasowa danych</summary>
+  <p>Skopiuj kod i zapisz go np. w notatkach. Wklejony z powrotem przywraca wszystkie zlecenia i magazyn.</p>
+  <div class="row"><button class="b3" data-a="copy">Kopiuj kopię</button><button class="b3" data-a="imp">Wczytaj wklejoną</button></div>
+  <textarea id="bkt" aria-label="Kopia zapasowa" placeholder="Tu wklej kopię…"></textarea>
+ </details>
+</section>
+<style>
+.box{background:var(--pa);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:14px}
+.box h3{margin:0 0 4px;font-size:17px}.box p{margin:0 0 10px;font-size:13px;color:var(--mu)}
+.ed{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.ed input[type=text]{flex:1;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+.ed input[type=color]{width:44px;height:44px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);padding:3px;flex:none}
+.ed .x{width:44px;height:44px;border:1px solid #5a1a22;color:var(--red2);border-radius:10px;font-size:18px;flex:none}
+.ed .x:disabled{opacity:.3}
+.lbl{display:block;font-size:14px;font-weight:600;color:var(--mu);margin-bottom:4px}
+</style>
+<style>
+.sv2{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}
+.sv2:first-of-type{border-top:0}
+.sv2 b{flex:1;font-weight:600}.sv2 .pp{font-weight:900;font-size:18px;white-space:nowrap;color:var(--red2)}
+.sv2 .pp small{font-size:12px;color:var(--mu);font-weight:600;margin-right:3px}
+.sv2 button{width:44px;height:44px;border:1px solid var(--ln);border-radius:10px;color:var(--mu);flex:none}
+.rab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.rab input{width:100%;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;margin-top:4px}
+.sl{border:1px solid var(--ln);border-radius:12px;padding:8px 10px;margin:5px 0 12px;background:var(--bg)}
+.li{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.li span{flex:1;color:var(--ink);font-weight:600}.li em{font-style:normal;white-space:nowrap;color:var(--mu)}
+.li button{width:36px;height:36px;border:1px solid var(--ln);border-radius:9px;color:var(--ink);font-weight:800;flex:none}
+.li .q2{flex:none;width:26px;text-align:center;color:var(--ink);font-weight:800}
+.sum{font-size:14px;color:var(--mu);padding-top:8px}.sum div{display:flex;justify-content:space-between}
+.sum .tot{color:var(--ink);font-weight:900;font-size:20px;margin-top:2px}.sum .tot span:last-child{color:var(--red2)}
+.md select.ssel{margin-top:8px}
+.ck{display:flex!important;gap:10px;align-items:center;color:var(--ink)!important}
+.ck input{width:22px!important;min-height:22px!important;height:22px;margin:0!important;flex:none}
+.svl{font-size:13px;color:var(--mu);margin:4px 0 0}
+</style>
+<section class="sec" id="v-cen" hidden>
+ <div class="bar"><h2 style="margin:0;font-size:22px;font-weight:900;flex:1">Cennik</h2><button class="add" data-a="sadd2">+ Usługa</button></div>
+ <div id="clist"></div>
+ <div class="box"><h3>Rabaty pakietowe</h3><p>Liczone automatycznie przy zleceniu z kilkoma różnymi usługami. Wpisz 0, żeby wyłączyć.</p>
+  <div class="rab"><label class="lbl">Przy 2 różnych (%)<input type="number" min="0" max="100" inputmode="numeric" id="r2" data-c="r2"></label><label class="lbl">Przy 3 i więcej (%)<input type="number" min="0" max="100" inputmode="numeric" id="r3" data-c="r3"></label></div></div>
+</section>
+<section class="sec" id="v-set" hidden>
+ <h2 style="margin:0 0 12px;font-size:22px;font-weight:900">Ustawienia</h2>
+ <div class="box"><h3>Nazwa w nagłówku</h3><p>Zmiany zapisują się od razu.</p>
+  <label class="lbl" for="cn">Nazwa</label><div class="ed"><input type="text" id="cn" data-c="name"></div>
+  <label class="lbl" for="cs">Podpis</label><div class="ed"><input type="text" id="cs" data-c="sub"></div></div>
+ <div class="box"><h3>Rodzaje zleceń</h3><p>Nazwa i kolor kropki w kalendarzu. Usunięcie rodzaju nie kasuje zleceń – dostaną etykietę „Bez rodzaju”.</p><div id="skat"></div><button class="b3" data-a="kadd">+ Dodaj rodzaj</button></div>
+ <div class="box"><h3>Działy</h3><p>Np. Grafika, Ploter, Elektronika, Druk 3D…</p><div id="sdz"></div><button class="b3" data-a="dadd">+ Dodaj dział</button></div>
+ <div class="box"><h3>Jednostki materiałów</h3><p>Podpowiedzi przy dodawaniu materiału.</p><div id="su"></div><button class="b3" data-a="uadd">+ Dodaj jednostkę</button></div>
+</section>
+</main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(12,6,7,.94);backdrop-filter:blur(8px);border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(5,1fr);padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{min-height:56px;border-radius:12px;font-size:12px;font-weight:700;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+.tabs button.on{color:#fff;background:var(--pa2)}
+.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+.tabs .on svg{stroke:var(--red2)}
+.bd{position:absolute;top:5px;left:calc(50% + 8px);background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:0 6px;line-height:18px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.md{background:var(--pa);border:1px solid var(--ln);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 16px calc(16px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+@media(min-width:620px){.ov{align-items:center}.md{border-radius:20px}}
+.md h2{margin:0 0 12px;font-size:20px;font-weight:900}
+.md label{display:block;font-size:14px;font-weight:600;color:var(--mu);margin-bottom:12px}
+.md input,.md select,.md textarea{display:block;width:100%;margin-top:5px;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.rk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0 12px}
+.rk label{margin:0}.rk input{position:absolute;opacity:0;width:1px;height:1px}
+.rk span{display:flex;align-items:center;gap:8px;border:1px solid var(--ln);border-radius:10px;padding:10px;color:var(--ink);font-weight:600;min-height:44px}
+.rk span i{width:10px;height:10px;border-radius:50%;background:var(--k)}
+.rk input:checked+span{border-color:var(--k);background:color-mix(in srgb,var(--k) 20%,transparent)}
+.rk input:focus-visible+span{outline:2px solid var(--red2)}
+.pre{display:flex;gap:6px;margin:-4px 0 12px}.pre button{flex:1;min-height:44px;border:1px solid var(--ln);border-radius:10px;font-weight:700}
+.mf{display:flex;gap:8px;margin-top:6px}.mf .b1{flex:1}
+.del{color:var(--red2);border:1px solid #5a1a22;min-height:44px;padding:0 14px;border-radius:11px;font-weight:700;font-size:14px}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#f7eeee;color:#1a0b0d;border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;z-index:10;font-weight:600;font-size:14px;width:max-content;max-width:calc(100% - 24px)}
+.toast button{color:var(--red);font-weight:800;min-height:36px;padding:0 10px}
+</style>
+<nav class="tabs" id="tabs">
+ <button data-a="tab" data-v="zl"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Zlecenia</button>
+ <button data-a="tab" data-v="kal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</button>
+ <button data-a="tab" data-v="mag"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v12H3z"/><path d="M8 20v-7h8v7"/></svg>Magazyn<span class="bd" id="mbd" hidden></span></button>
+ <button data-a="tab" data-v="cen"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Cennik</button>
+ <button data-a="tab" data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Ustawienia</button>
+</nav>
+<div class="ov" id="ov" hidden><form class="md" id="md" novalidate></form></div>
+<div class="toast" id="toast" hidden><span id="tm"></span><button data-a="undo">Cofnij</button></div>
+
+<script type="application/json" id="st">{"ts":1,"sample":true,"cfg":{"name":"Wasall Design","sub":"Zlecenia i magazyn","kat":[{"id":"zam","l":"Zamówienie","c":"#e3172b"},{"id":"real","l":"Realizacja","c":"#ff7a1a"},{"id":"pom","l":"Pomysł","c":"#f5c518"},{"id":"kon","l":"Koncepcja","c":"#3ec6e0"}],"dz":["Grafika","Ploter","Elektronika","Inne"],"u":["szt","m","m²","arkusz","rolka","opak."],"r2":10,"r3":15},"s":[{"id": "s1", "n": "Logo", "p": 250, "dz": "Grafika", "od": true}, {"id": "s2", "n": "Odświeżenie logo", "p": 120, "dz": "Grafika", "od": true}, {"id": "s3", "n": "Baner / zdjęcie w tle", "p": 80, "dz": "Grafika", "od": true}, {"id": "s4", "n": "Grafika reklamowa (post)", "p": 60, "dz": "Grafika", "od": true}, {"id": "s5", "n": "Voucher", "p": 60, "dz": "Grafika", "od": true}, {"id": "s6", "n": "Wizytówka (przód i tył)", "p": 80, "dz": "Grafika", "od": true}, {"id": "s7", "n": "Naklejki z folii", "p": 10, "dz": "Ploter", "od": true}, {"id": "s8", "n": "Napisy z folii", "p": 15, "dz": "Ploter", "od": true}, {"id": "s9", "n": "Wycinanie projektów", "p": 15, "dz": "Ploter", "od": true}, {"id": "s10", "n": "Tabliczki / szyldy", "p": 25, "dz": "Ploter", "od": true}, {"id": "s11", "n": "Projekty + realizacja", "p": 20, "dz": "Ploter", "od": true}, {"id": "s12", "n": "Diagnoza sprzętu", "p": 30, "dz": "Elektronika", "od": false}, {"id": "s13", "n": "Czyszczenie i konserwacja", "p": 70, "dz": "Elektronika", "od": false}, {"id": "s14", "n": "Instalacja systemu", "p": 70, "dz": "Elektronika", "od": false}, {"id": "s15", "n": "Optymalizacja sprzętu", "p": 50, "dz": "Elektronika", "od": false}, {"id": "s16", "n": "Konfiguracja programów", "p": 30, "dz": "Elektronika", "od": false}, {"id": "s17", "n": "Wymiana podzespołów", "p": 40, "dz": "Elektronika", "od": false}],"o":[
+{"id":"a1","t":"Logo dla piekarni Złoty Kłos","c":"Piekarnia Złoty Kłos","date":"2026-12-07","kat":"kon","dz":"Grafika","p":"250","n":"3 wersje: kłos + litery, czerwień i złoto"},
+{"id":"a2","t":"Naklejki na auto – firma budowlana","c":"Bud-Mar","date":"2026-12-05","kat":"zam","dz":"Ploter","p":"180","n":"2× drzwi, folia biała mat"},
+{"id":"a3","t":"Wizytówki przód i tył","c":"Salon fryzjerski Afro","date":"2026-12-09","kat":"real","dz":"Grafika","p":"80","n":""},
+{"id":"a4","t":"Czyszczenie laptopa + wymiana pasty","c":"Pan Marek","date":"2026-12-04","kat":"zam","dz":"Elektronika","p":"70","n":"Lenovo, grzeje się przy grach"},
+{"id":"a5","t":"Szyld dibond 60×40","c":"Warsztat Auto-Serwis","date":"2026-12-12","kat":"real","dz":"Ploter","p":"120","n":"Klient chce większe logo","re":1},
+{"id":"a6","t":"Voucher świąteczny dla siłowni","c":"FitZone","date":"2026-12-15","kat":"pom","dz":"Grafika","p":"","n":"Motyw: śnieg + hantle, czerń i czerwień"},
+{"id":"a7","t":"Baner na Facebooka","c":"Kwiaciarnia Róża","date":"2026-12-02","kat":"zam","dz":"Grafika","p":"80","n":"","done":true}
+],"m":[
+{"id":"m1","n":"Folia biała mat","q":18,"u":"m","min":5},
+{"id":"m2","n":"Folia czarna połysk","q":4,"u":"m","min":5},
+{"id":"m3","n":"Folia czerwona","q":9,"u":"m","min":3},
+{"id":"m4","n":"Dibond 3 mm 100×50","q":2,"u":"arkusz","min":2},
+{"id":"m5","n":"Folia transferowa","q":25,"u":"m","min":10},
+{"id":"m6","n":"Pasta termoprzewodząca","q":6,"u":"szt","min":2}
+]}</script>
+
+<script>
+{
+const SRC=document.documentElement.outerHTML;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='wasall-app-v1';
+let S=JSON.parse($('#st').textContent);
+try{const L=JSON.parse(localStorage.getItem(KEY)||'null');if(L&&L.ts>(S.ts||0))S=L}catch(e){}
+const DEF=JSON.parse($('#st').textContent).cfg;
+if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));
+const C=()=>S.cfg;
+if(!S.s)S.s=JSON.parse($('#st').textContent).s;
+if(C().r2==null){C().r2=10;C().r3=15}
+const zl=n=>(Math.round(n*100)/100).toLocaleString('pl-PL',{maximumFractionDigits:2})+' zł';
+function calc(lines){const sub=lines.reduce((t,l)=>t+l.p*l.q,0),n=lines.length,pc=n>=3?+C().r3||0:n===2?+C().r2||0:0;const rb=Math.round(sub*pc)/100;return{sub,pc,rb,tot:Math.round((sub-rb)*100)/100}}
+const KL=()=>C().kat.map(k=>[esc(k.id),[esc(k.l),esc(k.c)]]);
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const now=new Date(),TODAY=ymd(now),TOM=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1));
+const fmt=s=>pd(s).toLocaleDateString('pl-PL',{day:'numeric',month:'short'});
+const fmtL=s=>pd(s).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
+const uid=()=>Math.random().toString(36).slice(2,9);
+const kc=k=>{const x=C().kat.find(z=>z.id===k);return x?[esc(x.l),esc(x.c)]:['Bez rodzaju','#8a7a7c']};
+let UI={tab:'zl',f:'open',k:'all',mon:TODAY.slice(0,7),day:TODAY};
+try{Object.assign(UI,JSON.parse(localStorage.getItem(KEY+'ui')||'{}'))}catch(e){}
+const keepUI=()=>{try{localStorage.setItem(KEY+'ui',JSON.stringify(UI))}catch(e){}};
+
+/* ---------- zapis ---------- */
+let ART=null,ready=false,pend=false,pubT=null,local=false;
+const setSv=(t,busy)=>{$('#sv span').textContent=t;$('#sv').classList.toggle('busy',!!busy)};
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pend=true;setSv('Zapisuję…',1);clearTimeout(pubT);pubT=setTimeout(publish,3500)}
+function build(){
+ const a=SRC.indexOf('<!-'+'-H0-->'),b=SRC.indexOf('<!-'+'-H1-->')+9,c=SRC.indexOf('<!-'+'-B0-->'),d=SRC.lastIndexOf('<!-'+'-B1-->')+9;
+ const js=JSON.stringify(S).replace(/</g,'\\u003c');
+ const body=SRC.slice(c,d).replace(/(<script type="application\/json" id="st">)[\s\S]*?(<\/script>)/,(m,x,y)=>x+js+y);
+ return '<!DOCTYPE html>\n<html lang="pl"><head>'+SRC.slice(a,b)+'</head><body>'+body+'</body></html>';
+}
+async function publish(){
+ if(!pend||!ready)return;
+ if(!$('#ov').hidden){clearTimeout(pubT);pubT=setTimeout(publish,2000);return}
+ if(!ART||local){pend=false;setSv('Zapisano na tym telefonie');return}
+ pend=false;
+ try{await ART.publish(build());setSv('Zapisano')}
+ catch(e){const m=String((e&&(e.code||e.message))||e);
+  if(/not_granted|not_writer/.test(m)){local=true;setSv('Zapisano na tym telefonie')}
+  else if(/conflict/.test(m)){setSv('Odświeżam…',1)}
+  else{pend=true;setSv('Błąd zapisu – ponowię',1);pubT=setTimeout(publish,8000)}}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&pend&&$('#ov').hidden){clearTimeout(pubT);publish()}});
+(async()=>{try{ART=window.claude&&claude.use?await claude.use('artifact'):null}catch(e){ART=null}
+ ready=true;if(pend)publish();else setSv(ART?'Zapisano':'Zapis na tym telefonie')})();
+
+/* ---------- widoki ---------- */
+function stats(){
+ const op=S.o.filter(o=>!o.done);
+ const late=op.filter(o=>o.date<TODAY).length,td=op.filter(o=>o.date===TODAY).length;
+ $('#stats').innerHTML=[[late,'Po terminie',late>0],[td,'Na dziś',td>0],[op.length,'W toku'],[S.o.length-op.length,'Zakończone']]
+  .map(([n,l,h])=>`<div class="st${h?' hot':''}"><b>${n}</b><span>${l}</span></div>`).join('');
+ const low=S.m.filter(x=>x.q<=x.min).length;$('#mbd').hidden=!low;$('#mbd').textContent=low;
+}
+function card(o){
+ const k=kc(o.kat),late=!o.done&&o.date<TODAY;
+ return `<article class="card${o.done?' done':''}" style="--k:${k[1]}"><div class="ct"><span class="tag">${o.done?'Zakończone':k[0]}</span>${o.dz?`<span class="dz">${esc(o.dz)}</span>`:''}${o.re?`<span class="re">Poprawki ×${esc(o.re)}</span>`:''}<span class="dt${late?' late':''}">${late?'Po terminie · ':''}${fmt(o.date)}</span></div>
+ <h3>${esc(o.t)}</h3>${o.s&&o.s.length?`<p class="svl">${o.s.map(l=>esc(l.n)+(l.q>1?' ×'+esc(l.q):'')).join(' · ')}</p>`:''}${o.c?`<p class="cl">${esc(o.c)}</p>`:''}${o.n?`<p class="nt">${esc(o.n)}</p>`:''}
+ <div class="ca">${o.p?`<span class="pr">${esc(o.p)} zł</span>`:'<span class="pr"></span>'}${o.done?`<button class="b2" data-a="reopen" data-id="${esc(o.id)}">Otwórz ponownie</button>`:`<button class="b1" data-a="done" data-id="${esc(o.id)}">Zamówienie zakończone</button>`}<button class="b3" data-a="edit" data-id="${esc(o.id)}">Edytuj</button></div></article>`;
+}
+function grpName(o){if(o.done)return 'Zakończone';if(o.date<TODAY)return 'Po terminie';if(o.date===TODAY)return 'Dziś';if(o.date===TOM)return 'Jutro';return fmtL(o.date)}
+function renderZl(){
+ $('#fseg').innerHTML=[['open','W toku'],['done','Zakończone'],['all','Wszystkie']].map(([v,l])=>`<button data-a="f" data-v="${v}" class="${UI.f===v?'on':''}">${l}</button>`).join('');
+ $('#kch').innerHTML=`<button class="chip${UI.k==='all'?' on':''}" data-a="k" data-v="all">Wszystkie rodzaje</button>`+KL().map(([v,[l,c]])=>`<button class="chip${UI.k===v?' on':''}" style="--k:${c}" data-a="k" data-v="${v}"><i></i>${l}</button>`).join('');
+ $('#sample1').hidden=!S.sample;
+ let L=S.o.filter(o=>(UI.f==='all'||(UI.f==='done')===!!o.done)&&(UI.k==='all'||o.kat===UI.k));
+ L.sort((a,b)=>(!!a.done-!!b.done)||(a.done?b.date.localeCompare(a.date):a.date.localeCompare(b.date)));
+ if(!L.length){$('#list').innerHTML=`<div class="empty">${UI.f==='done'?'Nic jeszcze nie zakończono.':'Brak zleceń. Dodaj pierwsze przyciskiem „+ Zlecenie”.'}</div>`;return}
+ let h='',g='';
+ for(const o of L){const n=grpName(o);if(n!==g){g=n;h+=`<div class="grp${n==='Po terminie'?' late':''}">${esc(n)}</div>`}h+=card(o)}
+ $('#list').innerHTML=h;
+}
+function renderKal(){
+ const[y,m]=UI.mon.split('-').map(Number),first=new Date(y,m-1,1),off=(first.getDay()+6)%7,n=new Date(y,m,0).getDate();
+ $('#mt').textContent=first.toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+ let h=['Pn','Wt','Śr','Cz','Pt','So','Nd'].map(d=>`<div class="wd">${d}</div>`).join('')+'<div></div>'.repeat(off);
+ for(let d=1;d<=n;d++){const ds=ymd(new Date(y,m-1,d)),it=S.o.filter(o=>o.date===ds);
+  h+=`<button class="day${ds===TODAY?' td':''}${ds===UI.day?' sel':''}" data-a="day" data-v="${ds}" aria-label="${fmtL(ds)}, zleceń: ${it.length}">${d}<span class="ds">${it.slice(0,4).map(o=>`<i style="background:${o.done?'#4fd18b':kc(o.kat)[1]}"></i>`).join('')}</span></button>`}
+ $('#cal').innerHTML=h;
+ $('#lg').innerHTML=KL().map(([,[l,c]])=>`<span style="--k:${c}"><i></i>${l}</span>`).join('')+`<span style="--k:#4fd18b"><i></i>Zakończone</span>`;
+ $('#dt').textContent=UI.day===TODAY?'Dziś, '+fmt(UI.day):fmtL(UI.day);
+ const L=S.o.filter(o=>o.date===UI.day).sort((a,b)=>!!a.done-!!b.done);
+ $('#dlist').innerHTML=L.length?L.map(card).join(''):'<div class="empty">Wolny dzień – nic nie zaplanowano.</div>';
+}
+function renderMag(){
+ const low=S.m.filter(x=>x.q<=x.min);
+ $('#alert').innerHTML=low.length?`<div class="alert"><b>Do dokupienia (${low.length})</b><ul>${low.map(x=>`<li>${esc(x.n)} – zostało ${esc(x.q)} ${esc(x.u)}</li>`).join('')}</ul></div>`:'';
+ const L=[...S.m].sort((a,b)=>((b.q<=b.min)-(a.q<=a.min))||a.n.localeCompare(b.n,'pl'));
+ $('#mlist').innerHTML=L.length?L.map(x=>{const lo=x.q<=x.min,w=Math.max(3,Math.min(100,x.q/Math.max(x.min*3,1)*100));
+  return `<div class="mat${lo?' low':''}"><div class="mr"><h3>${esc(x.n)}</h3><span class="q">${esc(x.q)}<small>${esc(x.u)}</small></span></div>
+  <div class="meter"><i style="width:${w}%"></i></div><div class="mm">${lo?'Pora dokupić · ':''}alarm przy ${esc(x.min)} ${esc(x.u)}</div>
+  <div class="mb"><button data-a="mm" data-id="${esc(x.id)}" aria-label="Odejmij 1">−1</button><button data-a="mp" data-id="${esc(x.id)}" aria-label="Dodaj 1">+1</button><button class="use" data-a="muse" data-id="${esc(x.id)}">Zużyj…</button><button data-a="mbuy" data-id="${esc(x.id)}">Dokup…</button><button data-a="medit" data-id="${esc(x.id)}" aria-label="Edytuj materiał">✎</button></div></div>`}).join(''):'<div class="empty">Magazyn pusty. Dodaj materiał przyciskiem „+ Materiał”.</div>';
+}
+function renderCen(){
+ const groups=[...new Set([...C().dz,...S.s.map(x=>x.dz)])];
+ let h='';for(const g of groups){const L=S.s.filter(x=>x.dz===g);if(!L.length)continue;
+  h+=`<div class="box"><h3>${esc(g||'Bez działu')}</h3>${L.map(x=>`<div class="sv2"><b>${esc(x.n)}</b><span class="pp">${x.od?'<small>od</small>':''}${zl(+x.p||0)}</span><button data-a="sedit" data-id="${esc(x.id)}" aria-label="Edytuj usługę">✎</button></div>`).join('')}</div>`}
+ $('#clist').innerHTML=h||'<div class="empty">Cennik pusty. Dodaj usługę przyciskiem „+ Usługa”.</div>';
+ const a=document.activeElement;if(!(a&&(a.id==='r2'||a.id==='r3'))){$('#r2').value=C().r2;$('#r3').value=C().r3}
+}
+function renderSet(){
+ $('#an').textContent=C().name||'Moja pracownia';$('#as').textContent=C().sub||'';document.title=(C().name||'Zlecenia')+' – zlecenia';
+ const a=document.activeElement;if(a&&a.closest&&a.closest('#v-set')&&a.tagName==='INPUT')return;
+ $('#cn').value=C().name||'';$('#cs').value=C().sub||'';
+ const one=C().kat.length<2;
+ $('#skat').innerHTML=C().kat.map((k,i)=>`<div class="ed"><input type="color" value="${esc(k.c)}" data-c="kc" data-i="${i}" aria-label="Kolor"><input type="text" value="${esc(k.l)}" data-c="kl" data-i="${i}" aria-label="Nazwa rodzaju"><button class="x" data-a="kdel" data-i="${i}"${one?' disabled':''} aria-label="Usuń">×</button></div>`).join('');
+ const list=(arr,c,lab)=>arr.map((d,i)=>`<div class="ed"><input type="text" value="${esc(d)}" data-c="${c}" data-i="${i}" aria-label="${lab}"><button class="x" data-a="${c}del" data-i="${i}" aria-label="Usuń">×</button></div>`).join('');
+ $('#sdz').innerHTML=list(C().dz,'d','Nazwa działu');$('#su').innerHTML=list(C().u,'u','Jednostka');
+}
+document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.c;if(!c)return;const i=+t.dataset.i,v=t.value;
+ commit(()=>{if(c==='name'||c==='sub')C()[c]=v.trim();else if(c==='r2'||c==='r3')C()[c]=Math.max(0,Math.min(100,+v||0));else if(c==='kl')C().kat[i].l=v.trim()||'Rodzaj';else if(c==='kc')C().kat[i].c=v;
+  else if(c==='d'){const old=C().dz[i],nv=v.trim();if(!nv)return;C().dz[i]=nv;S.o.forEach(o=>{if(o.dz===old)o.dz=nv})}
+  else if(c==='u'){const nv=v.trim();if(nv)C().u[i]=nv}});
+ t.blur();renderSet()});
+function renderAll(){
+ for(const v of ['zl','kal','mag','cen','set'])$('#v-'+v).hidden=UI.tab!==v;
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===UI.tab));
+ stats();renderZl();renderKal();renderMag();renderCen();renderSet();keepUI();
+}
+
+/* ---------- okna ---------- */
+let onSub=null,onDel=null;
+function modal(title,body,sub,del){
+ const f=$('#md');
+ f.innerHTML=`<h2>${esc(title)}</h2>${body}<div class="mf">${del?'<button type="button" class="del" data-a="mdel">Usuń</button>':''}<button type="button" class="b3" data-a="mclose">Anuluj</button><button class="b1">Zapisz</button></div>`;
+ onSub=sub;onDel=del||null;$('#ov').hidden=false;
+ const first=f.querySelector('input,select,textarea');if(first)setTimeout(()=>first.focus(),60);
+}
+const close=()=>{$('#ov').hidden=true;onSub=onDel=null};
+$('#md').addEventListener('submit',e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));if(onSub&&onSub(fd)!==false)close()});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
+
+let FL=[];
+function drawFL(){
+ const el=$('#sl');if(!el)return;const k=calc(FL);
+ el.innerHTML=(FL.length?FL.map((l,i)=>`<div class="li"><span>${esc(l.n)}</span><em>${zl(l.p*l.q)}</em><button type="button" data-a="lq" data-i="${i}" data-v="-1" aria-label="Mniej">−</button><span class="q2">${l.q}</span><button type="button" data-a="lq" data-i="${i}" data-v="1" aria-label="Więcej">+</button></div>`).join(''):'<div class="li"><span style="color:var(--mu);font-weight:400">Wybierz usługi poniżej – koszt policzy się sam</span></div>')
+ +(FL.length?`<div class="sum"><div><span>Usługi</span><span>${zl(k.sub)}</span></div>${k.pc?`<div><span>Rabat pakietowy −${k.pc}%</span><span>−${zl(k.rb)}</span></div>`:''}<div class="tot"><span>Koszt</span><span>${zl(k.tot)}</span></div>${FL.some(l=>l.od)?'<div><span>Ceny „od” – możesz poprawić kwotę niżej</span></div>':''}</div>`:'');
+ const pi=$('#md [name=p]');if(pi&&FL.length)pi.value=k.tot;
+}
+function openOrder(id,date){
+ const o=S.o.find(x=>x.id===id)||{t:'',c:'',date:date||TODAY,kat:(C().kat[0]||{}).id,dz:C().dz[0]||'',p:'',n:''};
+ FL=JSON.parse(JSON.stringify(o.s||[]));
+ modal(id?'Edytuj zlecenie':'Nowe zlecenie',
+ `<label>Co trzeba zrobić<input name="t" value="${esc(o.t)}" placeholder="np. Logo dla kawiarni"></label>
+ <label>Klient<input name="c" value="${esc(o.c)}" placeholder="Imię, firma, telefon"></label>
+ <label style="margin:0">Usługi z cennika</label><div class="sl"><div id="sl"></div>
+ <select class="ssel" id="ssel" aria-label="Dodaj usługę"><option value="">+ Dodaj usługę…</option>${[...new Set(S.s.map(x=>x.dz))].map(g=>`<optgroup label="${esc(g||'Inne')}">${S.s.filter(x=>x.dz===g).map(x=>`<option value="${esc(x.id)}">${esc(x.n)} – ${x.od?'od ':''}${zl(+x.p||0)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+ <div class="two"><label>Termin<input type="date" name="date" value="${esc(o.date)}"></label><label>Koszt (zł)<input name="p" inputmode="decimal" value="${esc(o.p)}"></label></div>
+ <label style="margin:0">Rodzaj</label><div class="rk">${KL().map(([v,[l,c]])=>`<label style="--k:${c}"><input type="radio" name="kat" value="${v}"${o.kat===v?' checked':''}><span><i></i>${l}</span></label>`).join('')}</div>
+ <label>Dział<select name="dz"><option value="">—</option>${[...new Set([...C().dz,o.dz].filter(Boolean))].map(d=>`<option${o.dz===d?' selected':''}>${esc(d)}</option>`).join('')}</select></label>
+ <label>Notatki, pomysły, wymiary<textarea name="n" rows="3">${esc(o.n)}</textarea></label>`,
+ fd=>{if(!fd.t.trim()){$('#md [name=t]').focus();$('#md [name=t]').placeholder='Wpisz, co trzeba zrobić';return false}
+  if(!fd.date)fd.date=TODAY;
+  fd.s=FL;if(!fd.dz&&FL[0])fd.dz=FL[0].dz;
+  commit(()=>{if(id)Object.assign(o,fd);else S.o.push({id:uid(),...fd})},id?'Zapisano zmiany':'Dodano zlecenie')},
+ id?()=>commit(()=>{S.o=S.o.filter(x=>x.id!==id)},'Usunięto zlecenie'):null);
+ drawFL();
+}
+function openMat(id){
+ const x=S.m.find(m=>m.id===id)||{n:'',q:'',u:C().u[0]||'szt',min:''};
+ modal(id?'Edytuj materiał':'Nowy materiał',
+ `<label>Nazwa<input name="n" value="${esc(x.n)}" placeholder="np. Folia czarna mat"></label>
+ <div class="two"><label>Ilość teraz<input name="q" type="number" step="any" min="0" inputmode="decimal" value="${esc(x.q)}"></label>
+ <label>Jednostka<input name="u" list="units" value="${esc(x.u)}"></label></div>
+ <datalist id="units">${C().u.map(u=>`<option>${esc(u)}</option>`).join('')}</datalist>
+ <label>Ostrzeż, gdy zostanie (lub mniej)<input name="min" type="number" step="any" min="0" inputmode="decimal" value="${esc(x.min)}"></label>`,
+ fd=>{if(!fd.n.trim()){$('#md [name=n]').focus();return false}
+  const v={n:fd.n.trim(),q:+fd.q||0,u:fd.u.trim()||'szt',min:+fd.min||0};
+  commit(()=>{if(id)Object.assign(x,v);else S.m.push({id:uid(),...v})},id?'Zapisano materiał':'Dodano materiał')},
+ id?()=>commit(()=>{S.m=S.m.filter(m=>m.id!==id)},'Usunięto materiał'):null);
+}
+function openSvc(id){
+ const x=S.s.find(z=>z.id===id)||{n:'',p:'',dz:C().dz[0]||'',od:false};
+ modal(id?'Edytuj usługę':'Nowa usługa',
+ `<label>Nazwa usługi<input name="n" value="${esc(x.n)}" placeholder="np. Projekt ulotki A5"></label>
+ <div class="two"><label>Cena (zł)<input name="p" type="number" step="any" min="0" inputmode="decimal" value="${esc(x.p)}"></label>
+ <label>Dział<select name="dz">${[...new Set([...C().dz,x.dz].filter(Boolean))].map(d=>`<option${x.dz===d?' selected':''}>${esc(d)}</option>`).join('')}</select></label></div>
+ <label class="ck"><input type="checkbox" name="od"${x.od?' checked':''}> Cena „od” (orientacyjna)</label>`,
+ fd=>{if(!fd.n.trim()){$('#md [name=n]').focus();return false}
+  const v={n:fd.n.trim(),p:+fd.p||0,dz:fd.dz||'',od:!!fd.od};
+  commit(()=>{if(id)Object.assign(x,v);else S.s.push({id:uid(),...v})},id?'Zapisano usługę':'Dodano usługę')},
+ id?()=>commit(()=>{S.s=S.s.filter(z=>z.id!==id)},'Usunięto usługę'):null);
+}
+document.addEventListener('change',e=>{if(e.target.id!=='ssel')return;const x=S.s.find(z=>z.id===e.target.value);e.target.value='';if(!x)return;
+ const ex=FL.find(l=>l.id===x.id);if(ex)ex.q++;else FL.push({id:x.id,n:x.n,p:+x.p||0,q:1,od:!!x.od,dz:x.dz});drawFL()});
+function openAmt(id,sign){
+ const x=S.m.find(m=>m.id===id);if(!x)return;
+ modal(`${sign<0?'Zużyj':'Dokup'}: ${x.n}`,
+ `<label>Ile ${esc(x.u)}? (jest ${esc(x.q)})<input name="a" type="number" step="any" min="0" inputmode="decimal"></label>
+ <div class="pre">${[1,5,10,20].map(n=>`<button type="button" data-a="preset" data-v="${n}">${n}</button>`).join('')}</div>`,
+ fd=>{const a=Math.abs(+fd.a||0);if(!a)return false;
+  commit(()=>{x.q=Math.max(0,Math.round((x.q+sign*a)*100)/100)},`${x.n}: ${sign<0?'−':'+'}${a} ${x.u}`)});
+}
+
+/* ---------- akcje ---------- */
+let undoS=null,tT=null;
+function toast(m,prev){undoS=prev;$('#tm').textContent=m;$('#toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('#toast').hidden=true;undoS=null},3400)}
+function commit(fn,msg){const prev=JSON.stringify(S);fn();save();renderAll();if(msg)toast(msg,prev)}
+const find=id=>S.o.find(o=>o.id===id);
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,v=b.dataset.v;
+ if(a==='tab'){UI.tab=v;renderAll();scrollTo(0,0)}
+ else if(a==='f'){UI.f=v;renderAll()}
+ else if(a==='k'){UI.k=v;renderAll()}
+ else if(a==='add')openOrder(null,TODAY);
+ else if(a==='addday')openOrder(null,UI.day);
+ else if(a==='edit')openOrder(id);
+ else if(a==='done')commit(()=>{const o=find(id);o.done=true;o.end=TODAY},'Zamówienie zakończone');
+ else if(a==='reopen')commit(()=>{const o=find(id);o.done=false;o.re=(+o.re||0)+1},'Realizacja otwarta – do poprawki');
+ else if(a==='mprev'||a==='mnext'){const[y,m]=UI.mon.split('-').map(Number);const d=new Date(y,m-1+(a==='mnext'?1:-1),1);UI.mon=ymd(d).slice(0,7);renderAll()}
+ else if(a==='day'){UI.day=v;renderAll()}
+ else if(a==='madd')openMat(null);
+ else if(a==='medit')openMat(id);
+ else if(a==='mm'||a==='mp')commit(()=>{const x=S.m.find(m=>m.id===id);x.q=Math.max(0,x.q+(a==='mp'?1:-1))});
+ else if(a==='muse')openAmt(id,-1);
+ else if(a==='mbuy')openAmt(id,1);
+ else if(a==='preset'){$('#md [name=a]').value=v}
+ else if(a==='mclose')close();
+ else if(a==='sadd2')openSvc(null);
+ else if(a==='sedit')openSvc(id);
+ else if(a==='lq'){const l=FL[+b.dataset.i];if(l){l.q+=+v;if(l.q<1)FL.splice(+b.dataset.i,1);drawFL();if(!FL.length)$('#md [name=p]').value=''}}
+ else if(a==='kadd')commit(()=>{const cs=['#e3172b','#ff7a1a','#f5c518','#3ec6e0','#4fd18b','#c46bff','#ff6fb1'];C().kat.push({id:uid(),l:'Nowy rodzaj',c:cs[C().kat.length%cs.length]})},'Dodano rodzaj');
+ else if(a==='dadd')commit(()=>{C().dz.push('Nowy dział')},'Dodano dział');
+ else if(a==='uadd')commit(()=>{C().u.push('nowa')},'Dodano jednostkę');
+ else if(a==='kdel'&&C().kat.length>1)commit(()=>{C().kat.splice(+b.dataset.i,1)},'Usunięto rodzaj');
+ else if(a==='ddel')commit(()=>{C().dz.splice(+b.dataset.i,1)},'Usunięto dział');
+ else if(a==='udel')commit(()=>{C().u.splice(+b.dataset.i,1)},'Usunięto jednostkę');
+ else if(a==='mdel'){if(b.dataset.sure){const d=onDel;close();d&&d()}else{b.dataset.sure=1;b.textContent='Na pewno usunąć?'}}
+ else if(a==='undo'&&undoS){S=JSON.parse(undoS);undoS=null;$('#toast').hidden=true;save();renderAll()}
+ else if(a==='clear')commit(()=>{S.o=[];S.m=[];S.sample=false},'Usunięto przykładowe dane');
+ else if(a==='copy'){const t=JSON.stringify(S);$('#bkt').value=t;try{await navigator.clipboard.writeText(t);toast('Skopiowano kopię',null)}catch(err){$('#bkt').select();toast('Zaznaczono – skopiuj ręcznie',null)}}
+ else if(a==='imp'){try{const d=JSON.parse($('#bkt').value);if(!Array.isArray(d.o)||!Array.isArray(d.m))throw 0;commit(()=>{S={...d,sample:false};if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));if(!S.s)S.s=[]},'Wczytano kopię')}catch(err){toast('To nie wygląda na kopię z tej aplikacji',null)}}
+});
+/* ---------- instalacja ---------- */
+let dp=null,topWin=true;try{topWin=window.self===window.top}catch(e){topWin=false}
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(topWin&&!standalone()&&/^https?:$/.test(location.protocol))$('#inst').hidden=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+addEventListener('appinstalled',()=>{$('#inst').hidden=true;dp=null;toast('Zainstalowano – ikona jest na ekranie głównym',null)});
+if(topWin&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function install(){
+ if(dp){dp.prompt();dp.userChoice.then(r=>{if(r.outcome==='accepted')$('#inst').hidden=true;dp=null}).catch(()=>{});return}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const body=ios?`<ol class="steps"><li>Otwórz tę stronę w <b>Safari</b>.</li><li>Stuknij <b>Udostępnij</b> (kwadrat ze strzałką w górę) na dolnym pasku.</li><li>Przewiń i wybierz <b>Do ekranu początkowego</b>.</li><li>Stuknij <b>Dodaj</b> – ikona Wasall pojawi się na ekranie.</li></ol>`
+  :`<ol class="steps"><li>Otwórz tę stronę w <b>Chrome</b>.</li><li>Stuknij menu <b>⋮</b> w prawym górnym rogu.</li><li>Wybierz <b>Zainstaluj aplikację</b> lub <b>Dodaj do ekranu głównego</b>.</li><li>Potwierdź – ikona Wasall pojawi się na ekranie.</li></ol>`;
+ modal('Zainstaluj na telefonie',body,()=>true);
+ const f=$('#md');f.querySelector('[data-a=mclose]').remove();f.querySelector('.b1').textContent='Rozumiem';
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-a=inst]'))install()});
+renderAll();
+}
+</script>
+<!--B1--></body></html>
