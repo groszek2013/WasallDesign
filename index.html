@@ -221,6 +221,7 @@ button{cursor:pointer;border:0;background:none}
  <div class="box"><h3>Ostatnie 12 miesięcy</h3><p>Stuknij słupek, żeby zobaczyć miesiąc.</p><div class="bars" id="bars"></div></div>
  <div class="box" id="hdz"></div>
  <div class="box"><h3 id="hlt">Zakończone zlecenia</h3><div id="hl"></div></div>
+ <div class="box"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><h3 id="hwt" style="flex:1;margin:0">Wydatki</h3><button class="b3" data-a="wadd">+ Wydatek</button></div><p>Zakupy materiałów („Dokup…” w Magazynie) i inne koszty.</p><div id="hw"></div></div>
  </div>
 </section>
 <section class="sec" id="v-set" hidden>
@@ -305,6 +306,12 @@ button{cursor:pointer;border:0;background:none}
 {"id":"a11","t":"Vouchery na Dzień Matki","c":"Salon Afro","date":"2026-10-14","kat":"zam","dz":"Grafika","p":"120","n":"","done":true,"end":"2026-10-15"},
 {"id":"a12","t":"Wymiana dysku na SSD","c":"Pan Marek","date":"2026-10-03","kat":"zam","dz":"Elektronika","p":"40","n":"","done":true,"end":"2026-10-03"},
 {"id":"a13","t":"Naklejki na bus","c":"Trans-Pol","date":"2026-09-22","kat":"real","dz":"Ploter","p":"350","n":"","done":true,"end":"2026-09-24"}
+],"w":[
+{"id":"w1","d":"2026-12-03","n":"Folia biała mat","q":10,"u":"m","c":65,"mid":"m1"},
+{"id":"w2","d":"2026-12-01","n":"Ostrza do plotera (5 szt.)","q":0,"u":"","c":49},
+{"id":"w3","d":"2026-11-18","n":"Dibond 3 mm 100×50","q":4,"u":"arkusz","c":140,"mid":"m4"},
+{"id":"w4","d":"2026-11-08","n":"Folia czerwona","q":10,"u":"m","c":72,"mid":"m3"},
+{"id":"w5","d":"2026-10-10","n":"Pasta termoprzewodząca","q":5,"u":"szt","c":45,"mid":"m6"}
 ],"m":[
 {"id":"m1","n":"Folia biała mat","q":18,"u":"m","min":5},
 {"id":"m2","n":"Folia czarna połysk","q":4,"u":"m","min":5},
@@ -327,6 +334,7 @@ const DEF=JSON.parse($('#st').textContent).cfg;
 if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));
 const C=()=>S.cfg;
 if(!S.s)S.s=JSON.parse($('#st').textContent).s;
+if(!S.w)S.w=[];
 if(C().r2==null){C().r2=10;C().r3=15}
 const zl=n=>(Math.round(n*100)/100).toLocaleString('pl-PL',{maximumFractionDigits:2})+' zł';
 function calc(lines){const sub=lines.reduce((t,l)=>t+l.p*l.q,0),n=lines.length,pc=n>=3?+C().r3||0:n===2?+C().r2||0:0;const rb=Math.round(sub*pc)/100;return{sub,pc,rb,tot:Math.round((sub-rb)*100)/100}}
@@ -417,7 +425,7 @@ function renderMag(){
  const L=[...S.m].sort((a,b)=>((b.q<=b.min)-(a.q<=a.min))||a.n.localeCompare(b.n,'pl'));
  $('#mlist').innerHTML=L.length?L.map(x=>{const lo=x.q<=x.min,w=Math.max(3,Math.min(100,x.q/Math.max(x.min*3,1)*100));
   return `<div class="mat${lo?' low':''}"><div class="mr"><h3>${esc(x.n)}</h3><span class="q">${esc(x.q)}<small>${esc(x.u)}</small></span></div>
-  <div class="meter"><i style="width:${w}%"></i></div><div class="mm">${lo?'Pora dokupić · ':''}alarm przy ${esc(x.min)} ${esc(x.u)}</div>
+  <div class="meter"><i style="width:${w}%"></i></div><div class="mm">${lo?'Pora dokupić · ':''}alarm przy ${esc(x.min)} ${esc(x.u)}${(()=>{const w=S.w.filter(z=>z.mid===x.id&&z.c>0&&z.q>0).sort((a,b)=>b.d.localeCompare(a.d))[0];return w?` · ostatnio ${zl(w.c/w.q)}/${esc(x.u)}`:''})()}</div>
   <div class="mb"><button data-a="mm" data-id="${esc(x.id)}" aria-label="Odejmij 1">−1</button><button data-a="mp" data-id="${esc(x.id)}" aria-label="Dodaj 1">+1</button><button class="use" data-a="muse" data-id="${esc(x.id)}">Zużyj…</button><button data-a="mbuy" data-id="${esc(x.id)}">Dokup…</button><button data-a="medit" data-id="${esc(x.id)}" aria-label="Edytuj materiał">✎</button></div></div>`}).join(''):'<div class="empty">Magazyn pusty. Dodaj materiał przyciskiem „+ Materiał”.</div>';
 }
 function renderCen(){
@@ -435,16 +443,21 @@ function renderHis(){
   const L=S.o.filter(o=>[o.t,o.c,o.n,o.dz].join(' ').toLowerCase().includes(q)).sort((a,b)=>endOf(b).localeCompare(endOf(a)));
   $('#hsr').innerHTML=`<div class="box"><h3>Wyniki: ${L.length}</h3>${L.length?`<p>Razem z zakończonych: ${zl(sum(L.filter(o=>o.done)))}</p>`:''}${L.map(o=>`<div class="hl"><span class="d">${fmt(endOf(o))}</span><div><b>${esc(o.t)}<span class="st2">${o.done?'zakończone':'w toku'}</span></b><small>${esc(o.c||'')}</small></div><em>${o.p?zl(num(o.p)):''}</em><button class="b3" data-a="edit" data-id="${esc(o.id)}" aria-label="Otwórz">›</button></div>`).join('')||'<p>Nic nie znaleziono.</p>'}</div>`;return}
  $('#hmain').hidden=false;$('#hsr').innerHTML='';
- const mon=UI.hm,L=inM(mon).sort((a,b)=>endOf(b).localeCompare(endOf(a))),tot=sum(L),prev=sum(inM(mAdd(mon,-1)));
+ const wIn=mon=>S.w.filter(w=>w.d.slice(0,mon.length)===mon),ws=L=>L.reduce((t,w)=>t+num(w.c),0);
+ const mon=UI.hm,L=inM(mon).sort((a,b)=>endOf(b).localeCompare(endOf(a))),inc=sum(L),exp=ws(wIn(mon)),tot=inc-exp;
+ const pm=mAdd(mon,-1),prev=sum(inM(pm))-ws(wIn(pm)),hasPrev=inM(pm).length||wIn(pm).length;
+ const yr=mon.slice(0,4),yNet=sum(D.filter(o=>endOf(o).slice(0,4)===yr))-ws(wIn(yr));
  $('#hmt').textContent=mName(mon);
- const ch=prev?Math.round((tot-prev)/prev*100):null;
- $('#hero').innerHTML=`<small>Zarobione w tym miesiącu</small><b>${zl(tot)}</b>${ch===null?'<span class="ch" style="color:var(--mu)">Brak danych z poprzedniego miesiąca</span>':`<span class="ch ${ch>=0?'up':'dn'}">${ch>=0?'▲ +':'▼ '}${ch}% względem poprzedniego miesiąca (${zl(prev)})</span>`}
-  <div class="kp"><div><strong>${L.length}</strong><span>zleceń</span></div><div><strong>${L.length?zl(tot/L.length):'–'}</strong><span>średnio</span></div><div><strong>${zl(sum(D.filter(o=>endOf(o).slice(0,4)===mon.slice(0,4))))}</strong><span>w ${mon.slice(0,4)}</span></div></div>`;
+ const ch=hasPrev&&prev>0?Math.round((tot-prev)/prev*100):null;
+ $('#hero').innerHTML=`<small>Na czysto w tym miesiącu</small><b class="${tot<0?'dn':''}">${zl(tot)}</b>${!hasPrev?'<span class="ch" style="color:var(--mu)">Brak danych z poprzedniego miesiąca</span>':`<span class="ch ${tot>=prev?'up':'dn'}">${tot>=prev?'▲ ':'▼ '}${zl(Math.abs(tot-prev))} ${tot>=prev?'więcej':'mniej'} niż w poprzednim miesiącu (${zl(prev)})${ch!==null&&tot>=0&&Math.abs(ch)<1000?' · '+(ch>0?'+':'')+ch+'%':''}</span>`}
+  <div class="kp"><div><strong class="up">${zl(inc)}</strong><span>przychód · ${L.length} zl.</span></div><div><strong class="dn">−${zl(exp)}</strong><span>wydatki</span></div><div><strong>${zl(yNet)}</strong><span>na czysto w ${yr}</span></div></div>`;
  const ms=[...Array(12)].map((_,i)=>mAdd(mon,i-11)),vals=ms.map(m=>sum(inM(m))),mx=Math.max(...vals,1);
  $('#bars').innerHTML=ms.map((m,i)=>`<button data-a="hm" data-v="${m}" class="${m===mon?'on':''}" aria-label="${esc(mName(m))}: ${zl(vals[i])}"><i style="height:${Math.max(2,vals[i]/mx*100)}%"></i><span>${esc(mName(m,{month:'short'}).replace('.',''))}</span></button>`).join('');
  const by={};L.forEach(o=>{const k=o.dz||'Inne';by[k]=(by[k]||0)+num(o.p)});const E=Object.entries(by).sort((a,b)=>b[1]-a[1]),bm=Math.max(...E.map(e=>e[1]),1);
  $('#hdz').innerHTML='<h3>Podział na działy</h3>'+(E.length?E.map(([k,v])=>`<div class="drow"><span>${esc(k)}</span><span class="tr"><i style="width:${v/bm*100}%"></i></span><em>${zl(v)}</em></div>`).join(''):'<p>Brak zakończonych zleceń w tym miesiącu.</p>');
  $('#hlt').textContent='Zakończone zlecenia ('+L.length+')';
+ const W=wIn(mon).sort((a,b)=>b.d.localeCompare(a.d));$('#hwt').textContent='Wydatki ('+W.length+')';
+ $('#hw').innerHTML=W.length?W.map(w=>`<div class="hl"><span class="d">${fmt(w.d)}</span><div><b>${esc(w.n)}</b>${w.q?`<small>${esc(w.q)} ${esc(w.u)}${w.q>0?' · '+zl(w.c/w.q)+'/'+esc(w.u):''}</small>`:''}</div><em class="dn">−${zl(num(w.c))}</em><button class="b3" data-a="wedit" data-id="${esc(w.id)}" aria-label="Edytuj wydatek">✎</button></div>`).join(''):'<p style="margin:0;color:var(--mu)">Brak wydatków w tym miesiącu.</p>';
  $('#hl').innerHTML=L.length?L.map(o=>`<div class="hl"><span class="d">${fmt(endOf(o))}</span><div><b>${esc(o.t)}${o.re?`<span class="st2">poprawki ×${esc(o.re)}</span>`:''}</b><small>${esc([o.c,o.dz].filter(Boolean).join(' · '))}</small></div><em>${o.p?zl(num(o.p)):'–'}</em></div>`).join(''):'<p style="margin:0;color:var(--mu)">Brak.</p>';
 }
 $('#hq').addEventListener('input',()=>renderHis());
@@ -539,9 +552,21 @@ function openAmt(id,sign){
  const x=S.m.find(m=>m.id===id);if(!x)return;
  modal(`${sign<0?'Zużyj':'Dokup'}: ${x.n}`,
  `<label>Ile ${esc(x.u)}? (jest ${esc(x.q)})<input name="a" type="number" step="any" min="0" inputmode="decimal"></label>
- <div class="pre">${[1,5,10,20].map(n=>`<button type="button" data-a="preset" data-v="${n}">${n}</button>`).join('')}</div>`,
- fd=>{const a=Math.abs(+fd.a||0);if(!a)return false;
-  commit(()=>{x.q=Math.max(0,Math.round((x.q+sign*a)*100)/100)},`${x.n}: ${sign<0?'−':'+'}${a} ${x.u}`)});
+ <div class="pre">${[1,5,10,20].map(n=>`<button type="button" data-a="preset" data-v="${n}">${n}</button>`).join('')}</div>
+ ${sign>0?`<div class="two"><label>Zapłaciłem (zł)<input name="c" inputmode="decimal" placeholder="opcjonalnie"></label><label>Data zakupu<input type="date" name="d" value="${TODAY}"></label></div>`:''}`,
+ fd=>{const a=Math.abs(+fd.a||0);if(!a)return false;const c=num(fd.c);
+  commit(()=>{x.q=Math.max(0,Math.round((x.q+sign*a)*100)/100);if(sign>0&&c>0)S.w.push({id:uid(),d:fd.d||TODAY,n:x.n,q:a,u:x.u,c,mid:x.id})},`${x.n}: ${sign<0?'−':'+'}${a} ${x.u}${sign>0&&c>0?' za '+zl(c):''}`)});
+}
+function openExp(id){
+ const w=S.w.find(z=>z.id===id)||{n:'',c:'',d:TODAY,q:0,u:''};
+ modal(id?'Edytuj wydatek':'Nowy wydatek',
+ `<label>Na co<input name="n" value="${esc(w.n)}" placeholder="np. Ostrza do plotera, tusz, kabel"></label>
+ <div class="two"><label>Kwota (zł)<input name="c" inputmode="decimal" value="${esc(w.c)}"></label><label>Data<input type="date" name="d" value="${esc(w.d)}"></label></div>
+ ${w.mid?'<p class="note">Zakup materiału z magazynu – zmiana kwoty nie zmienia stanu magazynu.</p>':''}`,
+ fd=>{if(!fd.n.trim()||!num(fd.c)){$('#md [name='+(fd.n.trim()?'c':'n')+']').focus();return false}
+  const v={n:fd.n.trim(),c:num(fd.c),d:fd.d||TODAY};
+  commit(()=>{if(id)Object.assign(w,v);else S.w.push({id:uid(),q:0,u:'',...v})},id?'Zapisano wydatek':'Dodano wydatek')},
+ id?()=>commit(()=>{S.w=S.w.filter(z=>z.id!==id)},'Usunięto wydatek'):null);
 }
 
 /* ---------- akcje ---------- */
@@ -570,6 +595,8 @@ document.addEventListener('click',async e=>{
  else if(a==='mclose')close();
  else if(a==='hprev'||a==='hnext'){UI.hm=mAdd(UI.hm||TODAY.slice(0,7),a==='hnext'?1:-1);renderAll()}
  else if(a==='hm'){UI.hm=v;renderAll()}
+ else if(a==='wadd')openExp(null);
+ else if(a==='wedit')openExp(id);
  else if(a==='sadd2')openSvc(null);
  else if(a==='sedit')openSvc(id);
  else if(a==='lq'){const l=FL[+b.dataset.i];if(l){l.q+=+v;if(l.q<1)FL.splice(+b.dataset.i,1);drawFL();if(!FL.length)$('#md [name=p]').value=''}}
@@ -581,9 +608,9 @@ document.addEventListener('click',async e=>{
  else if(a==='udel')commit(()=>{C().u.splice(+b.dataset.i,1)},'Usunięto jednostkę');
  else if(a==='mdel'){if(b.dataset.sure){const d=onDel;close();d&&d()}else{b.dataset.sure=1;b.textContent='Na pewno usunąć?'}}
  else if(a==='undo'&&undoS){S=JSON.parse(undoS);undoS=null;$('#toast').hidden=true;save();renderAll()}
- else if(a==='clear')commit(()=>{S.o=[];S.m=[];S.sample=false},'Usunięto przykładowe dane');
+ else if(a==='clear')commit(()=>{S.o=[];S.m=[];S.w=[];S.sample=false},'Usunięto przykładowe dane');
  else if(a==='copy'){const t=JSON.stringify(S);$('#bkt').value=t;try{await navigator.clipboard.writeText(t);toast('Skopiowano kopię',null)}catch(err){$('#bkt').select();toast('Zaznaczono – skopiuj ręcznie',null)}}
- else if(a==='imp'){try{const d=JSON.parse($('#bkt').value);if(!Array.isArray(d.o)||!Array.isArray(d.m))throw 0;commit(()=>{S={...d,sample:false};if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));if(!S.s)S.s=[]},'Wczytano kopię')}catch(err){toast('To nie wygląda na kopię z tej aplikacji',null)}}
+ else if(a==='imp'){try{const d=JSON.parse($('#bkt').value);if(!Array.isArray(d.o)||!Array.isArray(d.m))throw 0;commit(()=>{S={...d,sample:false};if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));if(!S.s)S.s=[];if(!S.w)S.w=[]},'Wczytano kopię')}catch(err){toast('To nie wygląda na kopię z tej aplikacji',null)}}
 });
 /* ---------- instalacja ---------- */
 let dp=null,topWin=true;try{topWin=window.self===window.top}catch(e){topWin=false}
@@ -607,7 +634,7 @@ const CFG=window.FIREBASE_CONFIG;let unsub=null;
 const loadJs=src=>new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
 function applyRemote(x){
  if(!$('#ov').hidden){pendR=x;return}
- S=x;if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));if(!S.s)S.s=[];if(!S.o)S.o=[];if(!S.m)S.m=[];
+ S=x;if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));if(!S.s)S.s=[];if(!S.w)S.w=[];if(!S.o)S.o=[];if(!S.m)S.m=[];
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll();setSv('Zsynchronizowano');
 }
 function pushCloud(){
