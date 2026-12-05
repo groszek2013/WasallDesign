@@ -35,9 +35,11 @@ button{cursor:pointer;border:0;background:none}
 .hd .lgo{width:64px;height:auto;flex:none;border-radius:8px}
 .hd h1{margin:0;font-size:22px;font-weight:900;line-height:1.05;letter-spacing:.01em}
 .hd small{display:block;color:var(--mu);font-size:13px;font-weight:600}
-.sv{margin-left:auto;font-size:13px;color:var(--mu);white-space:nowrap}
+.sv{margin-left:auto;font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+@media(max-width:420px){.sv span{display:none}.hd h1{font-size:20px}}
 .sv i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
 .sv.busy i{background:#f5c518}
+.gear{width:44px;height:44px;border:1px solid var(--ln);border-radius:11px;flex:none;color:var(--mu)}.gear svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;vertical-align:middle}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:6px 0 18px}
 .st{background:rgba(0,0,0,.35);border:1px solid var(--ln);border-radius:14px;padding:10px;text-align:left}
 .st b{display:block;font-size:clamp(24px,7vw,36px);font-weight:900;line-height:1}
@@ -52,6 +54,7 @@ button{cursor:pointer;border:0;background:none}
   <img src="logo.jpg" alt="" class="lgo">
   <div><h1 id="an">Wasall Design</h1><small id="as">Zlecenia i magazyn</small></div>
   <div class="sv" id="sv"><i></i><span>Gotowe</span></div>
+  <button class="gear" data-a="tab" data-v="set" aria-label="Ustawienia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
  </div>
  <div class="stats" id="stats"></div>
  <button class="inst" id="inst" data-a="inst" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Zainstaluj na telefonie</button>
@@ -189,6 +192,37 @@ button{cursor:pointer;border:0;background:none}
  <div class="box"><h3>Rabaty pakietowe</h3><p>Liczone automatycznie przy zleceniu z kilkoma różnymi usługami. Wpisz 0, żeby wyłączyć.</p>
   <div class="rab"><label class="lbl">Przy 2 różnych (%)<input type="number" min="0" max="100" inputmode="numeric" id="r2" data-c="r2"></label><label class="lbl">Przy 3 i więcej (%)<input type="number" min="0" max="100" inputmode="numeric" id="r3" data-c="r3"></label></div></div>
 </section>
+<style>
+.hero{background:linear-gradient(135deg,#3a0910,#1a0709);border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:14px}
+.hero small{color:var(--mu);font-size:14px}
+.hero b{display:block;font-size:clamp(34px,10vw,52px);font-weight:900;line-height:1.05;margin:2px 0 6px;white-space:nowrap}
+.hero .ch{font-size:14px;font-weight:700}.up{color:var(--ok)}.dn{color:var(--red2)}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.kp div{background:rgba(0,0,0,.3);border-radius:10px;padding:8px}.kp strong{display:block;font-size:18px;white-space:nowrap}.kp span{font-size:12px;color:var(--mu)}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:150px;margin-top:6px}
+.bars button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;padding:0}
+.bars i{display:block;width:100%;background:#5a1a22;border-radius:5px 5px 2px 2px;min-height:3px}
+.bars .on i{background:var(--red)}.bars span{font-size:11px;color:var(--mu)}.bars .on span{color:var(--ink);font-weight:800}
+.drow{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.drow .tr{height:10px;background:var(--pa2);border-radius:9px;overflow:hidden}.drow .tr i{display:block;height:100%;background:var(--red)}
+.drow em{font-style:normal;font-weight:800;white-space:nowrap}
+.hl{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--ln)}
+.hl:first-child{border-top:0}.hl .d{color:var(--mu);font-size:13px;white-space:nowrap;width:4.5em;flex:none}
+.hl div{flex:1}.hl b{display:block;font-weight:600}.hl small{color:var(--mu)}.hl em{font-style:normal;font-weight:800;white-space:nowrap}
+.hl .st2{font-size:12px;border:1px solid var(--ln);border-radius:99px;padding:0 7px;color:var(--mu);margin-left:4px}
+.srch{width:100%;background:var(--pa);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px;margin-bottom:14px}
+</style>
+<section class="sec" id="v-his" hidden>
+ <input class="srch" id="hq" type="search" placeholder="Szukaj w historii: klient, zlecenie…" aria-label="Szukaj w historii">
+ <div id="hsr"></div>
+ <div id="hmain">
+ <div class="mh"><button class="nav" data-a="hprev" aria-label="Poprzedni miesiąc">‹</button><h2 id="hmt"></h2><button class="nav" data-a="hnext" aria-label="Następny miesiąc">›</button></div>
+ <div class="hero" id="hero"></div>
+ <div class="box"><h3>Ostatnie 12 miesięcy</h3><p>Stuknij słupek, żeby zobaczyć miesiąc.</p><div class="bars" id="bars"></div></div>
+ <div class="box" id="hdz"></div>
+ <div class="box"><h3 id="hlt">Zakończone zlecenia</h3><div id="hl"></div></div>
+ </div>
+</section>
 <section class="sec" id="v-set" hidden>
  <h2 style="margin:0 0 12px;font-size:22px;font-weight:900">Ustawienia</h2>
  <div class="box" id="acc" hidden><h3>Konto i chmura</h3><p id="accm"></p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b1" data-a="login" id="accin">Zaloguj przez Google</button><button class="b3" data-a="logout" id="accout">Wyloguj</button></div></div>
@@ -233,7 +267,7 @@ button{cursor:pointer;border:0;background:none}
  <button data-a="tab" data-v="kal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Kalendarz</button>
  <button data-a="tab" data-v="mag"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v12H3z"/><path d="M8 20v-7h8v7"/></svg>Magazyn<span class="bd" id="mbd" hidden></span></button>
  <button data-a="tab" data-v="cen"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Cennik</button>
- <button data-a="tab" data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Ustawienia</button>
+ <button data-a="tab" data-v="his"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Historia</button>
 </nav>
 <style>
 .lg2{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 80% at 50% 0,#5a0b14 0,#1a0709 50%,var(--bg) 100%);display:flex;align-items:center;justify-content:center;padding:24px}
@@ -264,7 +298,13 @@ button{cursor:pointer;border:0;background:none}
 {"id":"a4","t":"Czyszczenie laptopa + wymiana pasty","c":"Pan Marek","date":"2026-12-04","kat":"zam","dz":"Elektronika","p":"70","n":"Lenovo, grzeje się przy grach"},
 {"id":"a5","t":"Szyld dibond 60×40","c":"Warsztat Auto-Serwis","date":"2026-12-12","kat":"real","dz":"Ploter","p":"120","n":"Klient chce większe logo","re":1},
 {"id":"a6","t":"Voucher świąteczny dla siłowni","c":"FitZone","date":"2026-12-15","kat":"pom","dz":"Grafika","p":"","n":"Motyw: śnieg + hantle, czerń i czerwień"},
-{"id":"a7","t":"Baner na Facebooka","c":"Kwiaciarnia Róża","date":"2026-12-02","kat":"zam","dz":"Grafika","p":"80","n":"","done":true}
+{"id":"a7","t":"Baner na Facebooka","c":"Kwiaciarnia Róża","date":"2026-12-02","kat":"zam","dz":"Grafika","p":"80","n":"","done":true,"end":"2026-12-02"},
+{"id":"a8","t":"Logo dla studia tatuażu","c":"Ink Point","date":"2026-11-20","kat":"zam","dz":"Grafika","p":"300","n":"","done":true,"end":"2026-11-21"},
+{"id":"a9","t":"Oklejenie witryny","c":"Sklep Pod Lipą","date":"2026-11-12","kat":"real","dz":"Ploter","p":"240","n":"","done":true,"end":"2026-11-12"},
+{"id":"a10","t":"Instalacja Windows + sterowniki","c":"Pani Ewa","date":"2026-11-05","kat":"zam","dz":"Elektronika","p":"70","n":"","done":true,"end":"2026-11-06"},
+{"id":"a11","t":"Vouchery na Dzień Matki","c":"Salon Afro","date":"2026-10-14","kat":"zam","dz":"Grafika","p":"120","n":"","done":true,"end":"2026-10-15"},
+{"id":"a12","t":"Wymiana dysku na SSD","c":"Pan Marek","date":"2026-10-03","kat":"zam","dz":"Elektronika","p":"40","n":"","done":true,"end":"2026-10-03"},
+{"id":"a13","t":"Naklejki na bus","c":"Trans-Pol","date":"2026-09-22","kat":"real","dz":"Ploter","p":"350","n":"","done":true,"end":"2026-09-24"}
 ],"m":[
 {"id":"m1","n":"Folia biała mat","q":18,"u":"m","min":5},
 {"id":"m2","n":"Folia czarna połysk","q":4,"u":"m","min":5},
@@ -290,6 +330,10 @@ if(!S.s)S.s=JSON.parse($('#st').textContent).s;
 if(C().r2==null){C().r2=10;C().r3=15}
 const zl=n=>(Math.round(n*100)/100).toLocaleString('pl-PL',{maximumFractionDigits:2})+' zł';
 function calc(lines){const sub=lines.reduce((t,l)=>t+l.p*l.q,0),n=lines.length,pc=n>=3?+C().r3||0:n===2?+C().r2||0:0;const rb=Math.round(sub*pc)/100;return{sub,pc,rb,tot:Math.round((sub-rb)*100)/100}}
+const num=v=>parseFloat(String(v??'').replace(',','.').replace(/[^\d.]/g,''))||0;
+const endOf=o=>o.end||o.date;
+const mAdd=(mon,k)=>{const[y,m]=mon.split('-').map(Number);return ymd(new Date(y,m-1+k,1)).slice(0,7)};
+const mName=(mon,o)=>{const[y,m]=mon.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pl-PL',o||{month:'long',year:'numeric'})};
 const KL=()=>C().kat.map(k=>[esc(k.id),[esc(k.l),esc(k.c)]]);
 const p2=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
@@ -383,6 +427,27 @@ function renderCen(){
  $('#clist').innerHTML=h||'<div class="empty">Cennik pusty. Dodaj usługę przyciskiem „+ Usługa”.</div>';
  const a=document.activeElement;if(!(a&&(a.id==='r2'||a.id==='r3'))){$('#r2').value=C().r2;$('#r3').value=C().r3}
 }
+function renderHis(){
+ if(!UI.hm)UI.hm=TODAY.slice(0,7);
+ const D=S.o.filter(o=>o.done),inM=mon=>D.filter(o=>endOf(o).slice(0,7)===mon),sum=L=>L.reduce((t,o)=>t+num(o.p),0);
+ const q=($('#hq').value||'').trim().toLowerCase();
+ if(q){$('#hmain').hidden=true;
+  const L=S.o.filter(o=>[o.t,o.c,o.n,o.dz].join(' ').toLowerCase().includes(q)).sort((a,b)=>endOf(b).localeCompare(endOf(a)));
+  $('#hsr').innerHTML=`<div class="box"><h3>Wyniki: ${L.length}</h3>${L.length?`<p>Razem z zakończonych: ${zl(sum(L.filter(o=>o.done)))}</p>`:''}${L.map(o=>`<div class="hl"><span class="d">${fmt(endOf(o))}</span><div><b>${esc(o.t)}<span class="st2">${o.done?'zakończone':'w toku'}</span></b><small>${esc(o.c||'')}</small></div><em>${o.p?zl(num(o.p)):''}</em><button class="b3" data-a="edit" data-id="${esc(o.id)}" aria-label="Otwórz">›</button></div>`).join('')||'<p>Nic nie znaleziono.</p>'}</div>`;return}
+ $('#hmain').hidden=false;$('#hsr').innerHTML='';
+ const mon=UI.hm,L=inM(mon).sort((a,b)=>endOf(b).localeCompare(endOf(a))),tot=sum(L),prev=sum(inM(mAdd(mon,-1)));
+ $('#hmt').textContent=mName(mon);
+ const ch=prev?Math.round((tot-prev)/prev*100):null;
+ $('#hero').innerHTML=`<small>Zarobione w tym miesiącu</small><b>${zl(tot)}</b>${ch===null?'<span class="ch" style="color:var(--mu)">Brak danych z poprzedniego miesiąca</span>':`<span class="ch ${ch>=0?'up':'dn'}">${ch>=0?'▲ +':'▼ '}${ch}% względem poprzedniego miesiąca (${zl(prev)})</span>`}
+  <div class="kp"><div><strong>${L.length}</strong><span>zleceń</span></div><div><strong>${L.length?zl(tot/L.length):'–'}</strong><span>średnio</span></div><div><strong>${zl(sum(D.filter(o=>endOf(o).slice(0,4)===mon.slice(0,4))))}</strong><span>w ${mon.slice(0,4)}</span></div></div>`;
+ const ms=[...Array(12)].map((_,i)=>mAdd(mon,i-11)),vals=ms.map(m=>sum(inM(m))),mx=Math.max(...vals,1);
+ $('#bars').innerHTML=ms.map((m,i)=>`<button data-a="hm" data-v="${m}" class="${m===mon?'on':''}" aria-label="${esc(mName(m))}: ${zl(vals[i])}"><i style="height:${Math.max(2,vals[i]/mx*100)}%"></i><span>${esc(mName(m,{month:'short'}).replace('.',''))}</span></button>`).join('');
+ const by={};L.forEach(o=>{const k=o.dz||'Inne';by[k]=(by[k]||0)+num(o.p)});const E=Object.entries(by).sort((a,b)=>b[1]-a[1]),bm=Math.max(...E.map(e=>e[1]),1);
+ $('#hdz').innerHTML='<h3>Podział na działy</h3>'+(E.length?E.map(([k,v])=>`<div class="drow"><span>${esc(k)}</span><span class="tr"><i style="width:${v/bm*100}%"></i></span><em>${zl(v)}</em></div>`).join(''):'<p>Brak zakończonych zleceń w tym miesiącu.</p>');
+ $('#hlt').textContent='Zakończone zlecenia ('+L.length+')';
+ $('#hl').innerHTML=L.length?L.map(o=>`<div class="hl"><span class="d">${fmt(endOf(o))}</span><div><b>${esc(o.t)}${o.re?`<span class="st2">poprawki ×${esc(o.re)}</span>`:''}</b><small>${esc([o.c,o.dz].filter(Boolean).join(' · '))}</small></div><em>${o.p?zl(num(o.p)):'–'}</em></div>`).join(''):'<p style="margin:0;color:var(--mu)">Brak.</p>';
+}
+$('#hq').addEventListener('input',()=>renderHis());
 function renderSet(){
  if(window.FIREBASE_CONFIG){$('#acc').hidden=false;$('#accm').textContent=me?('Zalogowano jako '+(me.email||me.displayName||'użytkownik')+'. Dane zapisują się w chmurze.'):'Nie zalogowano – dane są tylko na tym urządzeniu.';$('#accin').hidden=!!me;$('#accout').hidden=!me}
  $('#an').textContent=C().name||'Moja pracownia';$('#as').textContent=C().sub||'';document.title=(C().name||'Zlecenia')+' – zlecenia';
@@ -399,9 +464,9 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.c
   else if(c==='u'){const nv=v.trim();if(nv)C().u[i]=nv}});
  t.blur();renderSet()});
 function renderAll(){
- for(const v of ['zl','kal','mag','cen','set'])$('#v-'+v).hidden=UI.tab!==v;
+ for(const v of ['zl','kal','mag','cen','his','set'])$('#v-'+v).hidden=UI.tab!==v;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===UI.tab));
- stats();renderZl();renderKal();renderMag();renderCen();renderSet();keepUI();
+ stats();renderZl();renderKal();renderMag();renderCen();renderHis();renderSet();keepUI();
 }
 
 /* ---------- okna ---------- */
@@ -493,7 +558,7 @@ document.addEventListener('click',async e=>{
  else if(a==='addday')openOrder(null,UI.day);
  else if(a==='edit')openOrder(id);
  else if(a==='done')commit(()=>{const o=find(id);o.done=true;o.end=TODAY},'Zamówienie zakończone');
- else if(a==='reopen')commit(()=>{const o=find(id);o.done=false;o.re=(+o.re||0)+1},'Realizacja otwarta – do poprawki');
+ else if(a==='reopen')commit(()=>{const o=find(id);o.done=false;delete o.end;o.re=(+o.re||0)+1},'Realizacja otwarta – do poprawki');
  else if(a==='mprev'||a==='mnext'){const[y,m]=UI.mon.split('-').map(Number);const d=new Date(y,m-1+(a==='mnext'?1:-1),1);UI.mon=ymd(d).slice(0,7);renderAll()}
  else if(a==='day'){UI.day=v;renderAll()}
  else if(a==='madd')openMat(null);
@@ -503,6 +568,8 @@ document.addEventListener('click',async e=>{
  else if(a==='mbuy')openAmt(id,1);
  else if(a==='preset'){$('#md [name=a]').value=v}
  else if(a==='mclose')close();
+ else if(a==='hprev'||a==='hnext'){UI.hm=mAdd(UI.hm||TODAY.slice(0,7),a==='hnext'?1:-1);renderAll()}
+ else if(a==='hm'){UI.hm=v;renderAll()}
  else if(a==='sadd2')openSvc(null);
  else if(a==='sedit')openSvc(id);
  else if(a==='lq'){const l=FL[+b.dataset.i];if(l){l.q+=+v;if(l.q<1)FL.splice(+b.dataset.i,1);drawFL();if(!FL.length)$('#md [name=p]').value=''}}
