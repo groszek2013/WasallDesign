@@ -280,7 +280,7 @@ button{cursor:pointer;border:0;background:none}
 const SRC=document.documentElement.outerHTML;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='wasall-app-v1';
+const DEMO=location.hash==='#demo';const KEY='wasall-app-v1'+(DEMO?'-demo':'');
 let S=JSON.parse($('#st').textContent);
 try{const L=JSON.parse(localStorage.getItem(KEY)||'null');if(L&&L.ts>(S.ts||0))S=L}catch(e){}
 const DEF=JSON.parse($('#st').textContent).cfg;
@@ -563,7 +563,7 @@ function attach(u){
  },()=>setSv('Błąd chmury – zapis na telefonie',1));
 }
 async function cloudInit(){
- if(!CFG||!topWin)return;
+ if(!CFG||!topWin||DEMO)return;
  if(!localStorage.getItem(KEY+'skip'))$('#login').hidden=false;
  const V='https://www.gstatic.com/firebasejs/10.12.2/';
  try{await loadJs(V+'firebase-app-compat.js');await Promise.all([loadJs(V+'firebase-auth-compat.js'),loadJs(V+'firebase-firestore-compat.js')])}
