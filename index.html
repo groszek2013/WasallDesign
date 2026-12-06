@@ -215,7 +215,7 @@ button{cursor:pointer;border:0;background:none}
 .doc .cm{height:6px;background:#e3172b;margin:-36px -40px 26px}
 .doc header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:24px}
 .doc .co{font-size:12px;color:#555}.doc .co b{display:block;font-size:19px;font-weight:900;color:#1a1a1a}
-.doc .dl{width:72px;border-radius:6px;display:block;margin-bottom:8px}
+.doc .dl{width:96px;height:96px;display:block;margin-bottom:8px}
 .doc .mt{text-align:right;font-size:12px;color:#555}.doc h3{margin:0 0 4px;font-size:28px;font-weight:900;color:#e3172b}
 .doc .for{margin-bottom:16px}.doc .for small{display:block;color:#888;font-size:11px}
 .doc table{width:100%;border-collapse:collapse}
@@ -543,7 +543,7 @@ function qRows(q,k){
 const qBig=q=>q.vat?'Razem brutto':'Do zapłaty';
 function qDocHTML(q){
  const k=qCalc(q),F=FIRM();
- return `<div class="cm"></div><header><div class="co"><img src="logo.jpg" alt="" class="dl"><b>${esc(C().name||'Wasall Design')}</b>${[F.person,F.address,F.phone,F.email,F.nip&&'NIP '+F.nip].filter(Boolean).map(esc).join('<br>')}</div>
+ return `<div class="cm"></div><header><div class="co"><img src="logo-pdf.jpg" alt="" class="dl"><b>${esc(C().name||'Wasall Design')}</b>${[F.person,F.address,F.phone,F.email,F.nip&&'NIP '+F.nip].filter(Boolean).map(esc).join('<br>')}</div>
  <div class="mt"><h3>Wycena</h3>nr ${esc(q.no)}<br>z dnia ${fmtD(q.date)}<br>ważna do ${fmtD(qUntil(q))}</div></header>
  <div class="for"><small>Dla</small><b>${esc(q.c)||'—'}</b>${q.ct?' · '+esc(q.ct):''}${q.t?'<br>'+esc(q.t):''}</div>
  <table><thead><tr><th>#</th><th>Usługa</th><th class="r">Ilość</th><th class="r">Cena</th><th class="r">Wartość</th></tr></thead><tbody>
