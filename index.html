@@ -516,8 +516,8 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.c
   else if(c==='d'){const old=C().dz[i],nv=v.trim();if(!nv)return;C().dz[i]=nv;S.o.forEach(o=>{if(o.dz===old)o.dz=nv})}
   else if(c==='u'){const nv=v.trim();if(nv)C().u[i]=nv}});
  t.blur();renderSet()});
-/* ---------- wyceny (test: tylko #demo) ---------- */
-const QON=DEMO;
+/* ---------- wyceny ---------- */
+const QON=true;
 const QS=()=>S.q||(S.q=[]);
 const FIRM=()=>C().firm||(C().firm={person:'',phone:'',email:'',address:'',nip:''});
 const curQ=()=>UI.tab==='wyc'?QS().find(x=>x.id===UI.qid):null;
@@ -587,7 +587,6 @@ function renderWyc(){
  const q=QS().find(x=>x.id===UI.qid);
  if(!q){
   el.innerHTML=`<div class="bar"><button class="b3" data-a="tab" data-v="zl">‹ Zlecenia</button><h2 class="wh">Wyceny</h2><button class="add" data-a="qnew">+ Nowa wycena</button></div>
-  <p class="note" style="margin:0 0 12px">Wersja testowa – widać ją tylko pod linkiem z #demo, na danych testowych.</p>
   ${QS().map(x=>`<button class="qc" data-a="qopen" data-id="${esc(x.id)}"><span><b>${esc(x.no)}</b> · ${esc(x.c)||'bez klienta'}${x.oid?'<span class="tg">Zlecenie</span>':''}</span><em>${zl2(qCalc(x).total)}</em><small>${esc(x.t)}${x.t?' · ':''}${fmt(x.date)}</small></button>`).join('')||'<div class="box"><p style="margin:0">Nie ma jeszcze wycen. Kliknij „+ Nowa wycena”.</p></div>'}`;
   return;
  }
