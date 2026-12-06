@@ -94,7 +94,7 @@ button{cursor:pointer;border:0;background:none}
 </style>
 <main class="wrap">
 <section class="sec" id="v-zl">
- <div class="bar"><div class="seg" id="fseg"></div><button class="add" data-a="add" style="margin-left:auto">+ Zlecenie</button></div>
+ <div class="bar"><div class="seg" id="fseg"></div><span style="margin-left:auto;display:flex;gap:8px"><button class="b3" data-a="tab" data-v="wyc" id="wycBtn" hidden>Wyceny</button><button class="add" data-a="add">+ Zlecenie</button></span></div>
  <div class="chips" id="kch"></div>
  <p class="note" id="sample1" hidden>Przykładowe dane do podglądu. <button data-a="clear">Usuń przykłady i zacznij od zera</button></p>
  <div id="list"></div>
@@ -192,6 +192,46 @@ button{cursor:pointer;border:0;background:none}
  <div class="box"><h3>Rabaty pakietowe</h3><p>Liczone automatycznie przy zleceniu z kilkoma różnymi usługami. Wpisz 0, żeby wyłączyć.</p>
   <div class="rab"><label class="lbl">Przy 2 różnych (%)<input type="number" min="0" max="100" inputmode="numeric" id="r2" data-c="r2"></label><label class="lbl">Przy 3 i więcej (%)<input type="number" min="0" max="100" inputmode="numeric" id="r3" data-c="r3"></label></div></div>
 </section>
+<style>
+#v-wyc .wh{margin:0;font-size:22px;font-weight:900;flex:1}
+#v-wyc input,#v-wyc select,#v-wyc textarea{width:100%;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;margin-top:4px}
+#v-wyc .ck input{margin:0}
+#v-wyc .lbl{margin-bottom:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:480px){.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.qc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;background:var(--pa);border:1px solid var(--ln);border-left:4px solid var(--red);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.qc small{color:var(--mu);font-size:13px}.qc em{font-style:normal;font-weight:900;white-space:nowrap;grid-row:1/3;grid-column:2;align-self:center}
+.qc .tg{font-size:12px;border:1px solid var(--ln);border-radius:99px;padding:0 7px;color:var(--ok);margin-left:6px}
+.qi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--ln);align-items:end}
+.qi .qn{grid-column:1/4}.qi .qd{grid-column:1/-1}
+.qi label{font-size:12px;color:var(--mu);font-weight:600}
+.qi .qs{grid-column:1/-1;text-align:right;font-weight:800;white-space:nowrap}
+.qi .x{width:44px;height:44px;border:1px solid #5a1a22;color:var(--red2);border-radius:10px;font-size:18px;align-self:end}
+.qadd{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.qadd select{flex:1 1 220px;margin:0!important}
+.qtot{font-variant-numeric:tabular-nums;margin-top:6px}.qtot div{display:flex;justify-content:space-between;gap:10px;padding:2px 0;color:var(--mu);font-size:14px}
+.qtot .big{color:var(--ink);font-size:24px;font-weight:900;border-top:2px solid var(--ln);margin-top:6px;padding-top:8px}
+.paper{overflow:auto;border-radius:8px;background:#fff;margin-top:8px}
+.doc{background:#fff;color:#1a1a1a;min-width:520px;padding:36px 40px;font:13px/1.5 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.doc .cm{height:6px;background:#e3172b;margin:-36px -40px 26px}
+.doc header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:24px}
+.doc .co{font-size:12px;color:#555}.doc .co b{display:block;font-size:19px;font-weight:900;color:#1a1a1a}
+.doc .dl{width:72px;border-radius:6px;display:block;margin-bottom:8px}
+.doc .mt{text-align:right;font-size:12px;color:#555}.doc h3{margin:0 0 4px;font-size:28px;font-weight:900;color:#e3172b}
+.doc .for{margin-bottom:16px}.doc .for small{display:block;color:#888;font-size:11px}
+.doc table{width:100%;border-collapse:collapse}
+.doc th{text-align:left;font-size:11px;color:#888;font-weight:600;border-bottom:2px solid #1a1a1a;padding:6px 4px}
+.doc td{border-bottom:1px solid #e5e5e5;padding:8px 4px;vertical-align:top}.doc td small{display:block;color:#888}
+.doc .r{text-align:right;white-space:nowrap}
+.doc .sm{margin:14px 0 0 auto;width:60%;min-width:260px}.doc .sm div{display:flex;justify-content:space-between;padding:3px 4px}
+.doc .sm .big{font-size:19px;font-weight:900;border-top:2px solid #1a1a1a;margin-top:6px;padding-top:8px}
+.doc .nt{margin-top:20px;padding:12px 14px;background:#f5f5f5;border-radius:6px;white-space:pre-wrap;color:#1a1a1a;font-size:13px}
+.doc footer{margin-top:24px;font-size:11px;color:#888}
+.pdfhost{position:fixed;left:0;top:0;width:794px;z-index:-5;pointer-events:none}.doc.pg{width:794px;min-height:1123px}
+.qa{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.qa button{flex:1 1 140px}
+.qm textarea{min-height:220px;font-size:14px!important}
+.qlinks{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;font-size:14px}.qlinks a{color:var(--red2)}
+</style>
+<section class="sec" id="v-wyc" hidden></section>
 <style>
 .hero{background:linear-gradient(135deg,#3a0910,#1a0709);border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:14px}
 .hero small{color:var(--mu);font-size:14px}
@@ -476,10 +516,159 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.c
   else if(c==='d'){const old=C().dz[i],nv=v.trim();if(!nv)return;C().dz[i]=nv;S.o.forEach(o=>{if(o.dz===old)o.dz=nv})}
   else if(c==='u'){const nv=v.trim();if(nv)C().u[i]=nv}});
  t.blur();renderSet()});
+/* ---------- wyceny (test: tylko #demo) ---------- */
+const QON=DEMO;
+const QS=()=>S.q||(S.q=[]);
+const FIRM=()=>C().firm||(C().firm={person:'',phone:'',email:'',address:'',nip:''});
+const curQ=()=>UI.tab==='wyc'?QS().find(x=>x.id===UI.qid):null;
+const zl2=n=>(Math.round((+n||0)*100)/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' zł';
+const fmtD=s=>pd(s).toLocaleDateString('pl-PL',{day:'2-digit',month:'2-digit',year:'numeric'});
+const qUntil=q=>{const d=pd(q.date);return ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+(num(q.valid)||14)))};
+function qCalc(q){
+ const L=q.s||[],sub=L.reduce((t,l)=>t+num(l.p)*num(l.q),0),n=L.filter(l=>l.sid).length;
+ const pc=q.pak===false?0:(n>=3?+C().r3||0:n===2?+C().r2||0:0),rb=L.filter(l=>l.sid).reduce((t,l)=>t+num(l.p)*num(l.q),0)*pc/100,a=sub-rb;
+ const ex=a*num(q.rush)/100,disc=(a+ex)*Math.min(num(q.disc),100)/100,del=num(q.del);
+ const net=a+ex-disc+del,vat=q.vat?net*0.23:0;
+ return{sub,pc,rb,ex,disc,del,net,vat,total:Math.round((net+vat)*100)/100};
+}
+function qRows(q,k){
+ const R=[['Usługi',k.sub]];
+ if(k.rb)R.push(['Rabat pakietowy −'+k.pc+'%',-k.rb]);
+ if(k.ex)R.push(['Ekspres +'+num(q.rush)+'%',k.ex]);
+ if(k.disc)R.push(['Rabat '+num(q.disc)+'%',-k.disc]);
+ if(k.del)R.push(['Dostawa lub montaż',k.del]);
+ if(q.vat){R.push(['Razem netto',k.net]);R.push(['VAT 23%',k.vat])}
+ return R;
+}
+const qBig=q=>q.vat?'Razem brutto':'Do zapłaty';
+function qDocHTML(q){
+ const k=qCalc(q),F=FIRM();
+ return `<div class="cm"></div><header><div class="co"><img src="logo.jpg" alt="" class="dl"><b>${esc(C().name||'Wasall Design')}</b>${[F.person,F.address,F.phone,F.email,F.nip&&'NIP '+F.nip].filter(Boolean).map(esc).join('<br>')}</div>
+ <div class="mt"><h3>Wycena</h3>nr ${esc(q.no)}<br>z dnia ${fmtD(q.date)}<br>ważna do ${fmtD(qUntil(q))}</div></header>
+ <div class="for"><small>Dla</small><b>${esc(q.c)||'—'}</b>${q.ct?' · '+esc(q.ct):''}${q.t?'<br>'+esc(q.t):''}</div>
+ <table><thead><tr><th>#</th><th>Usługa</th><th class="r">Ilość</th><th class="r">Cena</th><th class="r">Wartość</th></tr></thead><tbody>
+ ${(q.s||[]).map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.n)||'—'}${l.d?`<small>${esc(l.d)}</small>`:''}</td><td class="r">${esc(num(l.q))} ${esc(l.u)}</td><td class="r">${zl2(num(l.p))}</td><td class="r">${zl2(num(l.p)*num(l.q))}</td></tr>`).join('')||'<tr><td colspan="5" style="color:#999">Brak pozycji</td></tr>'}
+ </tbody></table>
+ <div class="sm">${qRows(q,k).map(([a,b])=>`<div><span>${esc(a)}</span><span>${zl2(b)}</span></div>`).join('')}<div class="big"><span>${qBig(q)}</span><span>${zl2(k.total)}</span></div></div>
+ ${q.n?`<div class="nt">${esc(q.n)}</div>`:''}<footer>Wycena nie jest fakturą. Dziękujemy za zainteresowanie.</footer>`;
+}
+function qMsg(q){
+ const k=qCalc(q),F=FIRM();
+ const L=[`Dzień dobry${q.c?' '+q.c:''},`,'',`przesyłam wycenę nr ${q.no}${q.t?' – '+q.t:''}:`,''];
+ (q.s||[]).forEach(l=>L.push(`• ${l.n}${l.d?' ('+l.d+')':''}: ${num(l.q)} ${l.u} × ${zl2(num(l.p))} = ${zl2(num(l.p)*num(l.q))}`));
+ L.push('');qRows(q,k).slice(1).forEach(([a,b])=>L.push(`${a}: ${zl2(b)}`));
+ L.push(`${qBig(q)}: ${zl2(k.total)}`,`Wycena ważna do ${fmtD(qUntil(q))}.`);
+ if(q.n)L.push('',q.n);
+ L.push('','Pozdrawiam,',[F.person,C().name].filter(Boolean).join(', '));if(F.phone)L.push('tel. '+F.phone);
+ return L.join('\n');
+}
+const canFiles=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.pdf',{type:'application/pdf'})]}))}catch(e){return false}})();
+function qItems(q){
+ return (q.s||[]).map((l,i)=>`<div class="qi" data-i="${i}"><input class="qn" data-l="n" value="${esc(l.n)}" placeholder="Nazwa usługi" aria-label="Nazwa"><button type="button" class="x" data-a="qldel" data-i="${i}" aria-label="Usuń pozycję">✕</button>
+ <input class="qd" data-l="d" value="${esc(l.d)}" placeholder="Opis (opcjonalnie), np. folia matowa, 2 kolory" aria-label="Opis">
+ <label>Ilość<input type="number" step="any" min="0" inputmode="decimal" data-l="q" value="${esc(l.q)}"></label><label>Jedn.<input data-l="u" value="${esc(l.u)}"></label><label>Cena zł<input type="number" step="any" min="0" inputmode="decimal" data-l="p" value="${esc(l.p)}"></label>
+ <b class="qs">${zl2(num(l.p)*num(l.q))}</b></div>`).join('')||'<p class="note" style="margin:0 0 6px">Brak pozycji. Wybierz usługę z cennika albo dodaj własną.</p>';
+}
+function drawQ(q){
+ const k=qCalc(q);
+ const d=$('#qdoc');if(d)d.innerHTML=qDocHTML(q);
+ const t=$('#qtot');if(t)t.innerHTML=qRows(q,k).map(([a,b])=>`<div><span>${esc(a)}</span><span>${zl2(b)}</span></div>`).join('')+`<div class="big"><span>${qBig(q)}</span><span>${zl2(k.total)}</span></div>`;
+ const h=$('#qh');if(h)h.textContent=q.no;
+ if($('#qmsgbox')&&!$('#qmsgbox').hidden)qFillMsg(q);
+}
+function qFillMsg(q){
+ const txt=qMsg(q);$('#qmt').value=txt;
+ const e=encodeURIComponent(txt),mail=/@/.test(q.ct)?q.ct.trim():'',tel=/@/.test(q.ct)?'':String(q.ct||'').replace(/[^\d+]/g,'');
+ $('#qlinks').innerHTML=`<a href="https://wa.me/${tel.length>=9?esc(tel.replace(/^\+/,'').replace(/^(\d{9})$/,'48$1')):''}?text=${e}" target="_blank" rel="noopener">WhatsApp</a><a href="sms:${esc(tel)}?body=${e}">SMS</a><a href="mailto:${esc(mail)}?subject=${encodeURIComponent('Wycena '+q.no+' – '+(C().name||''))}&body=${e}">E-mail</a><span style="color:var(--mu)">Messenger: skopiuj i wklej</span>`;
+}
+function renderWyc(){
+ const el=$('#v-wyc');if(UI.tab!=='wyc'){el.innerHTML='';return}
+ const q=QS().find(x=>x.id===UI.qid);
+ if(!q){
+  el.innerHTML=`<div class="bar"><button class="b3" data-a="tab" data-v="zl">‹ Zlecenia</button><h2 class="wh">Wyceny</h2><button class="add" data-a="qnew">+ Nowa wycena</button></div>
+  <p class="note" style="margin:0 0 12px">Wersja testowa – widać ją tylko pod linkiem z #demo, na danych testowych.</p>
+  ${QS().map(x=>`<button class="qc" data-a="qopen" data-id="${esc(x.id)}"><span><b>${esc(x.no)}</b> · ${esc(x.c)||'bez klienta'}${x.oid?'<span class="tg">Zlecenie</span>':''}</span><em>${zl2(qCalc(x).total)}</em><small>${esc(x.t)}${x.t?' · ':''}${fmt(x.date)}</small></button>`).join('')||'<div class="box"><p style="margin:0">Nie ma jeszcze wycen. Kliknij „+ Nowa wycena”.</p></div>'}`;
+  return;
+ }
+ const F=FIRM();
+ el.innerHTML=`<div class="bar"><button class="b3" data-a="qback">‹ Wyceny</button><h2 class="wh" id="qh">${esc(q.no)}</h2></div>
+ <div class="box"><h3>Klient</h3>
+  <div class="two"><label class="lbl">Imię i nazwisko lub firma<input data-q="c" value="${esc(q.c)}"></label><label class="lbl">Telefon lub e-mail<input data-q="ct" value="${esc(q.ct)}"></label></div>
+  <label class="lbl">Czego dotyczy<input data-q="t" value="${esc(q.t)}" placeholder="np. Oklejenie witryny sklepu"></label>
+  <div class="two"><label class="lbl">Data<input type="date" data-q="date" value="${esc(q.date)}"></label><label class="lbl">Ważna (dni)<input type="number" min="1" inputmode="numeric" data-q="valid" data-n value="${esc(q.valid)}"></label></div></div>
+ <div class="box"><h3>Pozycje</h3><div id="qitems">${qItems(q)}</div>
+  <div class="qadd"><select id="qsel" aria-label="Dodaj usługę z cennika"><option value="">+ Dodaj z cennika…</option>${[...new Set(S.s.map(x=>x.dz))].map(g=>`<optgroup label="${esc(g||'Inne')}">${S.s.filter(x=>x.dz===g).map(x=>`<option value="${esc(x.id)}">${esc(x.n)} – ${x.od?'od ':''}${zl(+x.p||0)}</option>`).join('')}</optgroup>`).join('')}</select><button type="button" class="b3" data-a="qblank">+ Własna pozycja</button></div></div>
+ <div class="box"><h3>Dopłaty i rabaty</h3>
+  <div class="three"><label class="lbl">Ekspres %<input type="number" min="0" inputmode="decimal" data-q="rush" data-n value="${esc(q.rush||'')}"></label><label class="lbl">Rabat %<input type="number" min="0" max="100" inputmode="decimal" data-q="disc" data-n value="${esc(q.disc||'')}"></label><label class="lbl">Dostawa, montaż zł<input type="number" min="0" inputmode="decimal" data-q="del" data-n value="${esc(q.del||'')}"></label></div>
+  <label class="lbl ck"><input type="checkbox" data-q="pak"${q.pak!==false?' checked':''}> Rabat pakietowy na usługi z cennika (2 usługi −${esc(C().r2)}%, 3 i więcej −${esc(C().r3)}%)</label>
+  <label class="lbl ck"><input type="checkbox" data-q="vat"${q.vat?' checked':''}> Ceny netto, doliczaj VAT 23%</label>
+  <label class="lbl">Uwagi dla klienta<textarea data-q="n" rows="3">${esc(q.n)}</textarea></label>
+  <div class="qtot" id="qtot"></div></div>
+ <div class="box"><h3>Podgląd dla klienta</h3><div class="paper"><div class="doc" id="qdoc"></div></div>
+  <div class="qa"><button class="b1" data-a="qpdf">Pobierz PDF</button>${canFiles?'<button class="b1" data-a="qspdf">Wyślij PDF</button>':''}<button class="b3" data-a="qmsg">Treść wiadomości</button></div>
+  <div class="qm" id="qmsgbox" hidden><label class="lbl" style="margin-top:12px">Możesz ją poprawić przed wysłaniem<textarea id="qmt"></textarea></label>
+   <div class="qa" style="margin-top:4px"><button class="b1" data-a="qcopymsg">Kopiuj</button>${navigator.share?'<button class="b3" data-a="qsharemsg">Udostępnij</button>':''}</div><div class="qlinks" id="qlinks"></div></div></div>
+ <div class="box"><h3>Twoje dane na wycenie</h3><p>Wspólne dla wszystkich wycen.</p>
+  <div class="two"><label class="lbl">Osoba<input data-fm="person" value="${esc(F.person)}" placeholder="np. Piotr"></label><label class="lbl">Telefon<input data-fm="phone" value="${esc(F.phone)}" inputmode="tel"></label></div>
+  <div class="two"><label class="lbl">E-mail<input data-fm="email" value="${esc(F.email)}" inputmode="email"></label><label class="lbl">NIP (opcjonalnie)<input data-fm="nip" value="${esc(F.nip)}"></label></div>
+  <label class="lbl">Adres<input data-fm="address" value="${esc(F.address)}"></label></div>
+ <div class="qa" style="margin-bottom:20px">${q.oid?'<button class="b3" disabled>Zlecenie już utworzone</button>':'<button class="b2" data-a="qorder">Zamień na zlecenie</button>'}<button class="b3" data-a="qdup">Kopiuj jako nową</button><button class="del" data-a="qdel">Usuń wycenę</button></div>`;
+ drawQ(q);
+}
+function qNo(){const y=TODAY.slice(0,4),c=C().qn||(C().qn={});c[y]=(c[y]||0)+1;return `W/${y}/${String(c[y]).padStart(3,'0')}`}
+let qT=null;
+function qSave(q){clearTimeout(qT);qT=setTimeout(save,400);if(q)drawQ(q)}
+document.addEventListener('input',e=>{
+ const t=e.target,q=curQ();if(!q&&!t.dataset.fm)return;
+ if(t.dataset.q){const k=t.dataset.q;q[k]=t.type==='checkbox'?t.checked:(t.dataset.n!==undefined?num(t.value):t.value);qSave(q)}
+ else if(t.dataset.l){const row=t.closest('.qi'),l=q.s[+row.dataset.i],k=t.dataset.l;l[k]=(k==='q'||k==='p')?num(t.value):t.value;row.querySelector('.qs').textContent=zl2(num(l.p)*num(l.q));qSave(q)}
+ else if(t.dataset.fm){FIRM()[t.dataset.fm]=t.value;qSave(q)}
+});
+document.addEventListener('change',e=>{if(e.target.id!=='qsel')return;const q=curQ(),x=S.s.find(z=>z.id===e.target.value);e.target.value='';if(!q||!x)return;
+ commit(()=>{q.s.push({sid:x.id,n:x.n,d:'',q:1,u:'szt',p:+x.p||0})},x.od?`Dodano: ${x.n} (cena „od” – popraw kwotę)`:'Dodano: '+x.n)});
+let h2p=null;
+const getH2P=()=>window.html2pdf?Promise.resolve():(h2p||(h2p=loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js').catch(e=>{h2p=null;throw e})));
+const qName=q=>('Wycena '+q.no.replace(/\//g,'-')+(q.c?' '+q.c:'')).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
+async function qPdf(q){
+ await getH2P();
+ const host=document.createElement('div');host.className='pdfhost';host.innerHTML=`<div class="doc pg">${qDocHTML(q)}</div>`;document.body.appendChild(host);
+ try{const img=host.querySelector('img');if(img&&!img.complete)await new Promise(ok=>{img.onload=img.onerror=ok});
+  return await html2pdf().set({margin:0,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:794},jsPDF:{unit:'px',format:[794,1123],hotfixes:['px_scaling']}}).from(host.firstElementChild).toPdf().get('pdf')}
+ finally{host.remove()}
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a[0]!=='q')return;
+ const q=curQ();
+ if(a==='qnew'){const n={id:uid(),no:qNo(),date:TODAY,valid:14,c:'',ct:'',t:'',s:[],rush:0,disc:0,del:0,vat:false,pak:true,n:'Cena obejmuje projekt i wykonanie. Termin realizacji ustalimy po akceptacji wyceny.'};UI.qid=n.id;commit(()=>{QS().unshift(n)},'Nowa wycena '+n.no);scrollTo(0,0)}
+ else if(a==='qopen'){UI.qid=b.dataset.id;renderAll();scrollTo(0,0)}
+ else if(a==='qback'){UI.qid=null;renderAll();scrollTo(0,0)}
+ if(!q)return;
+ if(a==='qblank'){commit(()=>{q.s.push({n:'',d:'',q:1,u:'szt',p:0})});const n=document.querySelectorAll('.qi .qn');if(n.length)n[n.length-1].focus()}
+ else if(a==='qldel')commit(()=>{q.s.splice(+b.dataset.i,1)},'Usunięto pozycję');
+ else if(a==='qmsg'){const m=$('#qmsgbox');m.hidden=!m.hidden;if(!m.hidden){qFillMsg(q);m.scrollIntoView({behavior:'smooth',block:'nearest'})}}
+ else if(a==='qcopymsg'){try{await navigator.clipboard.writeText($('#qmt').value);toast('Skopiowano – wklej klientowi',null)}catch(err){$('#qmt').select();toast('Zaznaczono – skopiuj ręcznie',null)}}
+ else if(a==='qsharemsg'){try{await navigator.share({text:$('#qmt').value})}catch(err){}}
+ else if(a==='qpdf'||a==='qspdf'){
+  if(!(q.s||[]).length){toast('Dodaj najpierw jakąś pozycję',null);return}
+  const lab=b.textContent;b.disabled=true;b.textContent='Tworzę PDF…';
+  try{const pdf=await qPdf(q);
+   if(a==='qspdf'){const f=new File([pdf.output('blob')],qName(q),{type:'application/pdf'});
+    try{await navigator.share({files:[f],title:'Wycena '+q.no})}catch(err){if(err&&err.name!=='AbortError'){pdf.save(qName(q));toast('Nie dało się udostępnić – PDF zapisany w pobranych',null)}}}
+   else{pdf.save(qName(q));toast('PDF zapisany w pobranych',null)}
+  }catch(err){toast(navigator.onLine?'Nie udało się zrobić PDF':'PDF wymaga internetu przy pierwszym użyciu',null)}
+  b.disabled=false;b.textContent=lab;
+ }
+ else if(a==='qorder'){const k=qCalc(q),first=S.s.find(z=>z.id===(q.s.find(l=>l.sid)||{}).sid);const oid=uid();
+  commit(()=>{S.o.push({id:oid,t:q.t||('Wycena '+q.no),c:[q.c,q.ct].filter(Boolean).join(', '),date:TODAY,kat:(C().kat[0]||{}).id,dz:first?first.dz:(C().dz[0]||''),p:String(k.total),n:'Z wyceny '+q.no+(q.n?'. '+q.n:''),
+   s:q.s.filter(l=>l.sid).map(l=>({id:l.sid,n:l.n,p:num(l.p),q:Math.max(1,Math.round(num(l.q))),od:false,dz:(S.s.find(z=>z.id===l.sid)||{}).dz||''}))});q.oid=oid},'Dodano zlecenie z wyceny – jest w Zleceniach')}
+ else if(a==='qdup'){const n=JSON.parse(JSON.stringify(q));n.id=uid();n.no=qNo();n.date=TODAY;delete n.oid;UI.qid=n.id;commit(()=>{QS().unshift(n)},'Nowa wycena na podstawie '+q.no);scrollTo(0,0)}
+ else if(a==='qdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Na pewno usunąć?';return}UI.qid=null;commit(()=>{S.q=QS().filter(x=>x.id!==q.id)},'Usunięto wycenę '+q.no)}
+});
+
 function renderAll(){
- for(const v of ['zl','kal','mag','cen','his','set'])$('#v-'+v).hidden=UI.tab!==v;
+ for(const v of ['zl','kal','mag','cen','his','set','wyc'])$('#v-'+v).hidden=UI.tab!==v;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===UI.tab));
- stats();renderZl();renderKal();renderMag();renderCen();renderHis();renderSet();keepUI();
+ stats();renderZl();renderKal();renderMag();renderCen();renderHis();renderSet();renderWyc();$('#wycBtn').hidden=!QON;keepUI();
 }
 
 /* ---------- okna ---------- */
