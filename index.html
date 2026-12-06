@@ -575,9 +575,10 @@ function drawQ(q){
  const t=$('#qtot');if(t)t.innerHTML=qRows(q,k).map(([a,b])=>`<div><span>${esc(a)}</span><span>${zl2(b)}</span></div>`).join('')+`<div class="big"><span>${qBig(q)}</span><span>${zl2(k.total)}</span></div>`;
  const h=$('#qh');if(h)h.textContent=q.no;
  if($('#qmsgbox')&&!$('#qmsgbox').hidden)qFillMsg(q);
+ qPrep(q);
 }
 function qFillMsg(q){
- const txt=qMsg(q);$('#qmt').value=txt;
+ const txt=q.mt||qMsg(q);if(document.activeElement!==$('#qmt'))$('#qmt').value=txt;
  const e=encodeURIComponent(txt),mail=/@/.test(q.ct)?q.ct.trim():'',tel=/@/.test(q.ct)?'':String(q.ct||'').replace(/[^\d+]/g,'');
  $('#qlinks').innerHTML=`<a href="https://wa.me/${tel.length>=9?esc(tel.replace(/^\+/,'').replace(/^(\d{9})$/,'48$1')):''}?text=${e}" target="_blank" rel="noopener">WhatsApp</a><a href="sms:${esc(tel)}?body=${e}">SMS</a><a href="mailto:${esc(mail)}?subject=${encodeURIComponent('Wycena '+q.no+' – '+(C().name||''))}&body=${e}">E-mail</a><span style="color:var(--mu)">Messenger: skopiuj i wklej</span>`;
 }
@@ -605,9 +606,10 @@ function renderWyc(){
   <label class="lbl">Uwagi dla klienta<textarea data-q="n" rows="3">${esc(q.n)}</textarea></label>
   <div class="qtot" id="qtot"></div></div>
  <div class="box"><h3>Podgląd dla klienta</h3><div class="paper"><div class="doc" id="qdoc"></div></div>
-  <div class="qa"><button class="b1" data-a="qpdf">Pobierz PDF</button>${canFiles?'<button class="b1" data-a="qspdf">Wyślij PDF</button>':''}<button class="b3" data-a="qmsg">Treść wiadomości</button></div>
+  <div class="qa">${canFiles?'<button class="b1" data-a="qspdf">Wyślij PDF</button>':''}<button class="${canFiles?'b3':'b1'}" data-a="qpdf">Pobierz PDF</button></div>
+  <div class="qa" style="margin-top:8px"><button class="b1" data-a="qsend">Wyślij wiadomość</button><button class="b3" data-a="qmsg">Popraw treść</button></div>
   <div class="qm" id="qmsgbox" hidden><label class="lbl" style="margin-top:12px">Możesz ją poprawić przed wysłaniem<textarea id="qmt"></textarea></label>
-   <div class="qa" style="margin-top:4px"><button class="b1" data-a="qcopymsg">Kopiuj</button>${navigator.share?'<button class="b3" data-a="qsharemsg">Udostępnij</button>':''}</div><div class="qlinks" id="qlinks"></div></div></div>
+   <div class="qa" style="margin-top:4px">${navigator.share?'<button class="b1" data-a="qsend">Wyślij</button>':''}<button class="${navigator.share?'b3':'b1'}" data-a="qcopymsg">Kopiuj</button><button class="b3" data-a="qmsgreset">Przywróć automatyczną</button></div><div class="qlinks" id="qlinks"></div></div></div>
  <div class="box"><h3>Twoje dane na wycenie</h3><p>Wspólne dla wszystkich wycen.</p>
   <div class="two"><label class="lbl">Osoba<input data-fm="person" value="${esc(F.person)}" placeholder="np. Piotr"></label><label class="lbl">Telefon<input data-fm="phone" value="${esc(F.phone)}" inputmode="tel"></label></div>
   <div class="two"><label class="lbl">E-mail<input data-fm="email" value="${esc(F.email)}" inputmode="email"></label><label class="lbl">NIP (opcjonalnie)<input data-fm="nip" value="${esc(F.nip)}"></label></div>
@@ -620,6 +622,7 @@ let qT=null;
 function qSave(q){clearTimeout(qT);qT=setTimeout(save,400);if(q)drawQ(q)}
 document.addEventListener('input',e=>{
  const t=e.target,q=curQ();if(!q&&!t.dataset.fm)return;
+ if(t.id==='qmt'){q.mt=t.value;clearTimeout(qT);qT=setTimeout(save,400);return}
  if(t.dataset.q){const k=t.dataset.q;q[k]=t.type==='checkbox'?t.checked:(t.dataset.n!==undefined?num(t.value):t.value);qSave(q)}
  else if(t.dataset.l){const row=t.closest('.qi'),l=q.s[+row.dataset.i],k=t.dataset.l;l[k]=(k==='q'||k==='p')?num(t.value):t.value;row.querySelector('.qs').textContent=zl2(num(l.p)*num(l.q));qSave(q)}
  else if(t.dataset.fm){FIRM()[t.dataset.fm]=t.value;qSave(q)}
@@ -629,6 +632,11 @@ document.addEventListener('change',e=>{if(e.target.id!=='qsel')return;const q=cu
 let h2p=null;
 const getH2P=()=>window.html2pdf?Promise.resolve():(h2p||(h2p=loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js').catch(e=>{h2p=null;throw e})));
 const qName=q=>('Wycena '+q.no.replace(/\//g,'-')+(q.c?' '+q.c:'')).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
+let pdfC={key:'',blob:null},pdfT=null;
+const qKey=q=>JSON.stringify([q,C().firm,C().name,C().r2,C().r3]);
+async function qBlob(q){const k=qKey(q);if(pdfC.key===k&&pdfC.blob)return pdfC.blob;const pdf=await qPdf(q);const bl=pdf.output('blob');pdfC={key:k,blob:bl};return bl}
+function qPrep(q){if(!canFiles||!(q.s||[]).length)return;clearTimeout(pdfT);pdfT=setTimeout(()=>{const c=curQ();if(c&&c.id===q.id)qBlob(c).catch(()=>{})},1500)}
+const qSaveBlob=(bl,name)=>{const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
 async function qPdf(q){
  await getH2P();
  const host=document.createElement('div');host.className='pdfhost';host.innerHTML=`<div class="doc pg">${qDocHTML(q)}</div>`;document.body.appendChild(host);
@@ -647,14 +655,19 @@ document.addEventListener('click',async e=>{
  else if(a==='qldel')commit(()=>{q.s.splice(+b.dataset.i,1)},'Usunięto pozycję');
  else if(a==='qmsg'){const m=$('#qmsgbox');m.hidden=!m.hidden;if(!m.hidden){qFillMsg(q);m.scrollIntoView({behavior:'smooth',block:'nearest'})}}
  else if(a==='qcopymsg'){try{await navigator.clipboard.writeText($('#qmt').value);toast('Skopiowano – wklej klientowi',null)}catch(err){$('#qmt').select();toast('Zaznaczono – skopiuj ręcznie',null)}}
- else if(a==='qsharemsg'){try{await navigator.share({text:$('#qmt').value})}catch(err){}}
+ else if(a==='qsend'){const txt=q.mt||qMsg(q);
+  if(navigator.share){try{await navigator.share({text:txt})}catch(err){}}
+  else{const m=$('#qmsgbox');m.hidden=false;qFillMsg(q);m.scrollIntoView({behavior:'smooth',block:'nearest'});toast('Ta przeglądarka nie ma okna udostępniania – skopiuj tekst',null)}}
+ else if(a==='qmsgreset'){delete q.mt;save();$('#qmt').value=qMsg(q);qFillMsg(q)}
  else if(a==='qpdf'||a==='qspdf'){
   if(!(q.s||[]).length){toast('Dodaj najpierw jakąś pozycję',null);return}
-  const lab=b.textContent;b.disabled=true;b.textContent='Tworzę PDF…';
-  try{const pdf=await qPdf(q);
-   if(a==='qspdf'){const f=new File([pdf.output('blob')],qName(q),{type:'application/pdf'});
-    try{await navigator.share({files:[f],title:'Wycena '+q.no})}catch(err){if(err&&err.name!=='AbortError'){pdf.save(qName(q));toast('Nie dało się udostępnić – PDF zapisany w pobranych',null)}}}
-   else{pdf.save(qName(q));toast('PDF zapisany w pobranych',null)}
+  const ready=pdfC.key===qKey(q)&&pdfC.blob,lab=b.textContent;
+  if(!ready){b.disabled=true;b.textContent='Tworzę PDF…'}
+  try{const bl=await qBlob(q);
+   if(a==='qspdf'){const f=new File([bl],qName(q),{type:'application/pdf'});
+    try{await navigator.share({files:[f],title:'Wycena '+q.no})}
+    catch(err){if(err&&err.name==='NotAllowedError')toast('PDF gotowy – stuknij „Wyślij PDF” jeszcze raz',null);else if(err&&err.name!=='AbortError'){qSaveBlob(bl,qName(q));toast('Nie dało się udostępnić – PDF zapisany w pobranych',null)}}}
+   else{qSaveBlob(bl,qName(q));toast('PDF zapisany w pobranych',null)}
   }catch(err){toast(navigator.onLine?'Nie udało się zrobić PDF':'PDF wymaga internetu przy pierwszym użyciu',null)}
   b.disabled=false;b.textContent=lab;
  }
