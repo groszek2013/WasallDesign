@@ -629,19 +629,34 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{if(e.target.id!=='qsel')return;const q=curQ(),x=S.s.find(z=>z.id===e.target.value);e.target.value='';if(!q||!x)return;
  commit(()=>{q.s.push({sid:x.id,n:x.n,d:'',q:1,u:'szt',p:+x.p||0})},x.od?`Dodano: ${x.n} (cena „od” – popraw kwotę)`:'Dodano: '+x.n)});
 let h2p=null;
-const getH2P=()=>window.html2pdf?Promise.resolve():(h2p||(h2p=loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js').catch(e=>{h2p=null;throw e})));
+const getH2P=()=>(window.html2canvas&&window.jspdf)?Promise.resolve():(h2p||(h2p=Promise.all([window.html2canvas?0:loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),window.jspdf?0:loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]).catch(e=>{h2p=null;throw e})));
 const qName=q=>('Wycena '+q.no.replace(/\//g,'-')+(q.c?' '+q.c:'')).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
 let pdfC={key:'',blob:null},pdfT=null;
 const qKey=q=>JSON.stringify([q,C().firm,C().name,C().r2,C().r3]);
 async function qBlob(q){const k=qKey(q);if(pdfC.key===k&&pdfC.blob)return pdfC.blob;const pdf=await qPdf(q);const bl=pdf.output('blob');pdfC={key:k,blob:bl};return bl}
 function qPrep(q){if(!canFiles||!(q.s||[]).length)return;clearTimeout(pdfT);pdfT=setTimeout(()=>{const c=curQ();if(c&&c.id===q.id)qBlob(c).catch(()=>{})},1500)}
 const qSaveBlob=(bl,name)=>{const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+/* PDF rysowany w osobnej ramce o szerokości kartki A4 – niezależnie od szerokości ekranu telefonu */
 async function qPdf(q){
  await getH2P();
- const host=document.createElement('div');host.className='pdfhost';host.innerHTML=`<div class="doc pg">${qDocHTML(q)}</div>`;document.body.appendChild(host);
- try{const img=host.querySelector('img');if(img&&!img.complete)await new Promise(ok=>{img.onload=img.onerror=ok});
-  return await html2pdf().set({margin:0,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:"#ffffff",scrollX:0,scrollY:0,windowWidth:794},jsPDF:{unit:'px',format:[794,1123],hotfixes:['px_scaling']}}).from(host.firstElementChild).toPdf().get('pdf')}
- finally{host.remove()}
+ let css='';for(const sh of document.styleSheets){try{for(const r of sh.cssRules)if(r.selectorText&&/^\.doc\b/.test(r.selectorText))css+=r.cssText+'\n'}catch(e){}}
+ const fr=document.createElement('iframe');fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;
+ fr.style.cssText='position:fixed;left:0;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-5';
+ document.body.appendChild(fr);
+ try{
+  const d=fr.contentDocument;d.open();
+  d.write(`<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=794"><base href="${esc(location.href)}"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet"><style>*{box-sizing:border-box}html,body{margin:0;background:#fff;width:794px}${css}</style></head><body><div class="doc pg">${qDocHTML(q)}</div></body></html>`);
+  d.close();
+  await new Promise(ok=>{if(d.readyState==='complete')ok();else fr.onload=ok;setTimeout(ok,4000)});
+  try{await Promise.race([d.fonts.ready,new Promise(ok=>setTimeout(ok,2500))])}catch(e){}
+  const img=d.querySelector('img');if(img&&!img.complete)await new Promise(ok=>{img.onload=img.onerror=ok;setTimeout(ok,3000)});
+  const el=d.querySelector('.doc'),h=Math.max(1123,el.scrollHeight);
+  const cv=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,x:0,y:0,scrollX:0,scrollY:0,width:794,height:h,windowWidth:794,windowHeight:h});
+  const pdf=new jspdf.jsPDF({unit:'pt',format:'a4',compress:true}),W=595.28,H=841.89,ph=Math.round(cv.width*H/W);
+  for(let y=0,n=0;y<cv.height-4;y+=ph,n++){const c=document.createElement('canvas');c.width=cv.width;c.height=Math.min(ph,cv.height-y);c.getContext('2d').drawImage(cv,0,-y);
+   if(n)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,W,W*c.height/c.width)}
+  return pdf;
+ }finally{fr.remove()}
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a[0]!=='q')return;
