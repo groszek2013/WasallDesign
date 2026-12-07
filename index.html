@@ -399,7 +399,38 @@ const keepUI=()=>{try{localStorage.setItem(KEY+'ui',JSON.stringify(UI))}catch(e)
 let DOC=null,pendR=null,me=null,cloudT=null;
 let ART=null,ready=false,pend=false,pubT=null,local=false;
 const setSv=(t,busy)=>{$('#sv span').textContent=t;$('#sv').classList.toggle('busy',!!busy)};
-function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pend=true;setSv('Zapisuję…',1);if(DOC)pushCloud();clearTimeout(pubT);pubT=setTimeout(publish,3500)}
+/* --- śledzenie zmian dla bezpiecznej synchronizacji (każdy rekord ma znacznik _t, usunięte trafiają do S.del) --- */
+const SK=['o','s','w','m','q'];
+const SAMPLE0=(()=>{const x=JSON.parse($('#st').textContent),m={};for(const k of SK)for(const it of x[k]||[])m[it.id]=JSON.stringify(it);return m})();
+let base=null;
+const snapS=x=>{const b={cfg:JSON.stringify(x.cfg||{})};for(const k of SK){b[k]={};for(const it of x[k]||[]){const{_t,...rest}=it;b[k][it.id]=JSON.stringify(rest)}}return b};
+function track(){
+ const now=Date.now(),D=S.del||(S.del={});
+ if(base){
+  for(const k of SK){const pm=base[k]||{},ids=new Set();
+   for(const it of S[k]||[]){ids.add(it.id);const{_t,...rest}=it;if(pm[it.id]!==JSON.stringify(rest))it._t=now;if(D[it.id])delete D[it.id]}
+   for(const id in pm)if(!ids.has(id))D[id]=now}
+  if(base.cfg!==JSON.stringify(S.cfg||{}))S.cfgT=now;
+ }
+ for(const id in D)if(now-D[id]>90*864e5)delete D[id];
+ base=snapS(S);
+}
+function mergeState(a,b){
+ const strip=(x,other)=>{if(!x.sample||other.sample)return x;const y={...x};for(const k of SK)y[k]=(x[k]||[]).filter(it=>{const{_t,...rest}=it;return SAMPLE0[it.id]!==JSON.stringify(rest)});return y};
+ a=strip(a,b);b=strip(b,a);
+ const r=JSON.parse(JSON.stringify(b)),del={...(b.del||{})};
+ for(const id in a.del||{})del[id]=Math.max(del[id]||0,a.del[id]);
+ for(const k of SK){const map=new Map(),order=[];
+  for(const it of b[k]||[]){map.set(it.id,it);order.push(it.id)}
+  for(const it of a[k]||[]){const o=map.get(it.id);if(!o){map.set(it.id,it);order.push(it.id)}else if((it._t||0)>(o._t||0))map.set(it.id,it)}
+  r[k]=order.map(id=>JSON.parse(JSON.stringify(map.get(id)))).filter(it=>!(del[it.id]&&del[it.id]>=(it._t||0)));
+ }
+ r.del=del;if((a.cfgT||0)>(b.cfgT||0)){r.cfg=JSON.parse(JSON.stringify(a.cfg));r.cfgT=a.cfgT}
+ r.sample=!!(a.sample&&b.sample);r.ts=Math.max(a.ts||0,b.ts||0);
+ return r;
+}
+const sameS=(x,y)=>{const f=z=>JSON.stringify({...z,ts:0,at:0});return f(x)===f(y)};
+function save(){track();S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pend=true;setSv('Zapisuję…',1);if(DOC)pushCloud();clearTimeout(pubT);pubT=setTimeout(publish,3500)}
 function build(){
  const a=SRC.indexOf('<!-'+'-H0-->'),b=SRC.indexOf('<!-'+'-H1-->')+9,c=SRC.indexOf('<!-'+'-B0-->'),d=SRC.lastIndexOf('<!-'+'-B1-->')+9;
  const js=JSON.stringify(S).replace(/</g,'\\u003c');
@@ -850,15 +881,19 @@ const CFG=window.FIREBASE_CONFIG;let unsub=null;
 const loadJs=src=>new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
 function applyRemote(x){
  if(!$('#ov').hidden){pendR=x;return}
- S=x;if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));if(!S.s)S.s=[];if(!S.w)S.w=[];if(!S.o)S.o=[];if(!S.m)S.m=[];
+ S=x;if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));if(!S.s)S.s=[];if(!S.w)S.w=[];if(!S.o)S.o=[];if(!S.m)S.m=[];base=snapS(S);
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll();setSv('Zsynchronizowano');
 }
 function pushCloud(){
  clearTimeout(cloudT);
  cloudT=setTimeout(()=>{if(!DOC)return;
   if(!navigator.onLine)setSv('Offline – wyślę, gdy wróci internet',1);
-  DOC.set({data:JSON.stringify(S),ts:S.ts||Date.now(),at:firebase.firestore.FieldValue.serverTimestamp()})
-   .then(()=>setSv('Zapisano w chmurze')).catch(()=>setSv('Błąd zapisu w chmurze',1))},600);
+  const at=firebase.firestore.FieldValue.serverTimestamp(),D0=DOC;
+  firebase.firestore().runTransaction(async t=>{const sn=await t.get(D0),d=sn.data();let M=S;
+    if(d&&d.data){try{M=mergeState(S,JSON.parse(d.data))}catch(e){}}
+    t.set(D0,{data:JSON.stringify(M),ts:Date.now(),at})})
+   .then(()=>setSv('Zapisano w chmurze'))
+   .catch(()=>{D0.set({data:JSON.stringify(S),ts:S.ts||Date.now(),at}).then(()=>setSv('Zapisano w chmurze'),()=>setSv('Błąd zapisu w chmurze',1))})},600);
 }
 function attach(u){
  if(unsub)unsub();
@@ -867,8 +902,10 @@ function attach(u){
   if(snap.metadata.hasPendingWrites)return;
   const d=snap.data();
   if(!d||!d.data){pushCloud();return}
-  if(d.ts>(S.ts||0)){try{applyRemote(JSON.parse(d.data))}catch(e){}}
-  else if(d.ts<(S.ts||0))pushCloud();
+  let R;try{R=JSON.parse(d.data)}catch(e){return}
+  const M=mergeState(S,R);
+  if(!sameS(M,S))applyRemote(M);
+  if(!sameS(M,R))pushCloud();
   else setSv('Zapisano w chmurze');
  },()=>setSv('Błąd chmury – zapis na telefonie',1));
 }
@@ -899,6 +936,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a==='lskip'){$('#login').hidden=true;try{localStorage.setItem(KEY+'skip','1')}catch(err){}}
  else if(a==='logout'&&window.firebase){firebase.auth().signOut();try{localStorage.setItem(KEY+'skip','1')}catch(err){}$('#login').hidden=true;setSv('Wylogowano – zapis na telefonie')}
 });
+base=snapS(S);
 cloudInit();
 renderAll();
 }
