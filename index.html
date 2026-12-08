@@ -266,7 +266,7 @@ button{cursor:pointer;border:0;background:none}
 </section>
 <section class="sec" id="v-set" hidden>
  <h2 style="margin:0 0 12px;font-size:22px;font-weight:900">Ustawienia</h2>
- <div class="box" id="acc" hidden><h3>Konto i chmura</h3><p id="accm"></p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b1" data-a="login" id="accin">Zaloguj przez Google</button><button class="b3" data-a="logout" id="accout">Wyloguj</button></div></div>
+ <div class="box" id="acc" hidden><h3>Konto i chmura</h3><p id="accm"></p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b1" data-a="login" id="accin">Zaloguj przez Google</button><button class="b1" data-a="syncnow" id="accsync">Synchronizuj teraz</button><button class="b3" data-a="logout" id="accout">Wyloguj</button></div><p id="accd" style="font-size:13px;margin:10px 0 0"></p></div>
  <div class="box"><h3>Nazwa w nagłówku</h3><p>Zmiany zapisują się od razu.</p>
   <label class="lbl" for="cn">Nazwa</label><div class="ed"><input type="text" id="cn" data-c="name"></div>
   <label class="lbl" for="cs">Podpis</label><div class="ed"><input type="text" id="cs" data-c="sub"></div></div>
@@ -398,7 +398,8 @@ const keepUI=()=>{try{localStorage.setItem(KEY+'ui',JSON.stringify(UI))}catch(e)
 /* ---------- zapis ---------- */
 let DOC=null,pendR=null,me=null,cloudT=null;
 let ART=null,ready=false,pend=false,pubT=null,local=false;
-const setSv=(t,busy)=>{$('#sv span').textContent=t;$('#sv').classList.toggle('busy',!!busy)};
+let lastSync=0,lastErr='';
+const setSv=(t,busy)=>{if(t==='Zapisano w chmurze'||t==='Zsynchronizowano'){lastSync=Date.now();lastErr=''}if(typeof syncInfo==='function')try{syncInfo()}catch(e){}$('#sv span').textContent=t;$('#sv').classList.toggle('busy',!!busy)};
 /* --- śledzenie zmian dla bezpiecznej synchronizacji (każdy rekord ma znacznik _t, usunięte trafiają do S.del) --- */
 const SK=['o','s','w','m','q'];
 const SAMPLE0=(()=>{const x=JSON.parse($('#st').textContent),m={};for(const k of SK)for(const it of x[k]||[])m[it.id]=JSON.stringify(it);return m})();
@@ -533,7 +534,7 @@ function renderHis(){
 }
 $('#hq').addEventListener('input',()=>renderHis());
 function renderSet(){
- if(window.FIREBASE_CONFIG){$('#acc').hidden=false;$('#accm').textContent=me?('Zalogowano jako '+(me.email||me.displayName||'użytkownik')+'. Dane zapisują się w chmurze.'):'Nie zalogowano – dane są tylko na tym urządzeniu.';$('#accin').hidden=!!me;$('#accout').hidden=!me}
+ if(window.FIREBASE_CONFIG){$('#acc').hidden=false;$('#accm').textContent=me?('Zalogowano jako '+(me.email||me.displayName||'użytkownik')+'. Dane zapisują się w chmurze.'):'Nie zalogowano – dane są tylko na tym urządzeniu.';$('#accin').hidden=!!me;$('#accout').hidden=!me;$('#accsync').hidden=!me;syncInfo()}
  $('#an').textContent=C().name||'Moja pracownia';$('#as').textContent=C().sub||'';document.title=(C().name||'Zlecenia')+' – zlecenia';
  const a=document.activeElement;if(a&&a.closest&&a.closest('#v-set')&&a.tagName==='INPUT')return;
  $('#cn').value=C().name||'';$('#cs').value=C().sub||'';
@@ -884,7 +885,18 @@ function applyRemote(x){
  S=x;if(!S.cfg)S.cfg=JSON.parse(JSON.stringify(DEF));if(!S.s)S.s=[];if(!S.w)S.w=[];if(!S.o)S.o=[];if(!S.m)S.m=[];base=snapS(S);
  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll();setSv('Zsynchronizowano');
 }
-function pushCloud(){
+function syncInfo(){const el=document.getElementById('accd');if(!el)return;
+ const n=k=>(S[k]||[]).length;
+ el.textContent=me?`Na tym urządzeniu: ${n('o')} zleceń, ${n('m')} materiałów, ${n('s')} usług, ${n('q')} wycen. `+(lastSync?'Ostatnia synchronizacja: '+new Date(lastSync).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})+'.':'Jeszcze nie zsynchronizowano.')+(lastErr?' Błąd: '+lastErr:''):'';}
+async function syncNow(silent){
+ if(!DOC){if(!silent)toast('Najpierw zaloguj się',null);return}
+ setSv('Synchronizuję…',1);
+ try{const sn=await DOC.get({source:'server'}),d=sn.data();
+  if(d&&d.data){const M=mergeState(S,JSON.parse(d.data));if(!sameS(M,S))applyRemote(M)}
+  clearTimeout(cloudT);pushCloud(0);if(!silent)toast('Zsynchronizowano z chmurą',null)}
+ catch(e){lastErr=(e&&e.code)||'brak połączenia';setSv('Błąd synchronizacji',1);if(!silent)toast('Nie udało się połączyć z chmurą ('+lastErr+')',null)}
+}
+function pushCloud(delay){
  clearTimeout(cloudT);
  cloudT=setTimeout(()=>{if(!DOC)return;
   if(!navigator.onLine)setSv('Offline – wyślę, gdy wróci internet',1);
@@ -893,7 +905,9 @@ function pushCloud(){
     if(d&&d.data){try{M=mergeState(S,JSON.parse(d.data))}catch(e){}}
     t.set(D0,{data:JSON.stringify(M),ts:Date.now(),at})})
    .then(()=>setSv('Zapisano w chmurze'))
-   .catch(()=>{D0.set({data:JSON.stringify(S),ts:S.ts||Date.now(),at}).then(()=>setSv('Zapisano w chmurze'),()=>setSv('Błąd zapisu w chmurze',1))})},600);
+   .catch(e=>{lastErr=(e&&e.code)||'błąd';
+     if(e&&e.code==='permission-denied'){setSv('Brak dostępu do chmury',1);return}
+     D0.set({data:JSON.stringify(S),ts:S.ts||Date.now(),at}).then(()=>setSv('Zapisano w chmurze'),e2=>{lastErr=(e2&&e2.code)||lastErr;setSv('Błąd zapisu w chmurze',1)})})},delay===0?0:600);
 }
 function attach(u){
  if(unsub)unsub();
@@ -907,7 +921,7 @@ function attach(u){
   if(!sameS(M,S))applyRemote(M);
   if(!sameS(M,R))pushCloud();
   else setSv('Zapisano w chmurze');
- },()=>setSv('Błąd chmury – zapis na telefonie',1));
+ },e=>{lastErr=(e&&e.code)||'błąd';setSv('Błąd chmury – zapis na urządzeniu',1)});
 }
 async function cloudInit(){
  if(!CFG||!topWin||DEMO)return;
@@ -933,11 +947,14 @@ async function login(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='login'){$('#login').hidden=false;login()}
+ else if(a==='syncnow')syncNow();
  else if(a==='lskip'){$('#login').hidden=true;try{localStorage.setItem(KEY+'skip','1')}catch(err){}}
  else if(a==='logout'&&window.firebase){firebase.auth().signOut();try{localStorage.setItem(KEY+'skip','1')}catch(err){}$('#login').hidden=true;setSv('Wylogowano – zapis na telefonie')}
 });
 base=snapS(S);
 cloudInit();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DOC)syncNow(1).catch(()=>{})});
+window.addEventListener('online',()=>{if(DOC)syncNow(1).catch(()=>{})});
 renderAll();
 }
 </script>
