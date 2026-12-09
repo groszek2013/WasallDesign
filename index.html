@@ -739,6 +739,9 @@ function modal(title,body,sub,del){
  const first=f.querySelector('input,select,textarea');if(first)setTimeout(()=>first.focus(),60);
 }
 const close=()=>{$('#ov').hidden=true;onSub=onDel=null;if(pendR){const x=pendR;pendR=null;applyRemote(x)}};
+$('#md').addEventListener('change',e=>{if(e.target.name!=='fin')return;const L=$('#endL');if(!L)return;L.hidden=!e.target.checked;
+ if(e.target.checked){const d=$('#md [name=date]').value,en=$('#md [name=end]');if(en&&(!en.value||en.dataset.auto!=='0'))en.value=d&&d<TODAY?d:TODAY}});
+$('#md').addEventListener('input',e=>{if(e.target.name==='end')e.target.dataset.auto='0';if(e.target.name==='date'){const en=$('#md [name=end]'),f=$('#md [name=fin]');if(en&&f&&f.checked&&en.dataset.auto!=='0'){const d=e.target.value;en.value=d&&d<TODAY?d:TODAY}}});
 $('#md').addEventListener('submit',e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));if(onSub&&onSub(fd)!==false)close()});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
@@ -759,13 +762,17 @@ function openOrder(id,date){
  <label style="margin:0">Usługi z cennika</label><div class="sl"><div id="sl"></div>
  <select class="ssel" id="ssel" aria-label="Dodaj usługę"><option value="">+ Dodaj usługę…</option>${[...new Set(S.s.map(x=>x.dz))].map(g=>`<optgroup label="${esc(g||'Inne')}">${S.s.filter(x=>x.dz===g).map(x=>`<option value="${esc(x.id)}">${esc(x.n)} – ${x.od?'od ':''}${zl(+x.p||0)}</option>`).join('')}</optgroup>`).join('')}</select></div>
  <div class="two"><label>Termin<input type="date" name="date" value="${esc(o.date)}"></label><label>Koszt (zł)<input name="p" inputmode="decimal" value="${esc(o.p)}"></label></div>
+ <label class="ck" style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="fin" style="width:22px;height:22px"${o.done?' checked':''}> Zlecenie już zakończone</label>
+ <label id="endL"${o.done?'':' hidden'}>Data zakończenia<input type="date" name="end" value="${esc(o.end||o.date)}"${o.done?' data-auto="0"':''}></label>
  <label style="margin:0">Rodzaj</label><div class="rk">${KL().map(([v,[l,c]])=>`<label style="--k:${c}"><input type="radio" name="kat" value="${v}"${o.kat===v?' checked':''}><span><i></i>${l}</span></label>`).join('')}</div>
  <label>Dział<select name="dz"><option value="">—</option>${[...new Set([...C().dz,o.dz].filter(Boolean))].map(d=>`<option${o.dz===d?' selected':''}>${esc(d)}</option>`).join('')}</select></label>
  <label>Notatki, pomysły, wymiary<textarea name="n" rows="3">${esc(o.n)}</textarea></label>`,
  fd=>{if(!fd.t.trim()){$('#md [name=t]').focus();$('#md [name=t]').placeholder='Wpisz, co trzeba zrobić';return false}
   if(!fd.date)fd.date=TODAY;
   fd.s=FL;if(!fd.dz&&FL[0])fd.dz=FL[0].dz;
-  commit(()=>{if(id)Object.assign(o,fd);else S.o.push({id:uid(),...fd})},id?'Zapisano zmiany':'Dodano zlecenie')},
+  const fin=!!fd.fin,end=fd.end||fd.date;delete fd.fin;delete fd.end;
+  if(fin){fd.done=true;fd.end=end}else fd.done=false;
+  commit(()=>{let x=o;if(id)Object.assign(o,fd);else{x={id:uid(),...fd};S.o.push(x)}if(!fin)delete x.end},id?'Zapisano zmiany':(fin?'Dodano zakończone zlecenie':'Dodano zlecenie'))},
  id?()=>commit(()=>{S.o=S.o.filter(x=>x.id!==id)},'Usunięto zlecenie'):null);
  drawFL();
 }
